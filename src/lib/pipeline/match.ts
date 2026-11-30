@@ -1,4 +1,5 @@
 import type { MatchResult, MatchTier, ParsedInput, Review } from "../types";
+import { classifyJob } from "../jobs";
 import { cosine, sameName } from "../util";
 
 export type MatchOptions = {
@@ -65,6 +66,7 @@ export function matchReviews(parsed: ParsedInput, reviews: Review[], opts: Match
       .sort((a, b) => b.score - a.score)
       .map((x) => x.r);
 
+  const sameCategory = (r: Review) => !!parsed.jobCategory && (r.jobCategory ?? classifyJob(r.job)) === parsed.jobCategory;
   const sameCompany = approved.filter((r) => sameName(parsed.company, r.company));
   const exact = sameCompany.filter((r) => sameJob(parsed.job, r.job));
 
@@ -79,17 +81,21 @@ export function matchReviews(parsed: ParsedInput, reviews: Review[], opts: Match
   } else {
     const similar = approved.filter(
       (r) =>
-        sameJob(parsed.job, r.job) &&
-        ((parsed.industry && r.industry && sameName(parsed.industry, r.industry)) ||
-          (parsed.companyType !== "기타" && r.companyType === parsed.companyType)),
+        sameCategory(r) ||
+        (sameJob(parsed.job, r.job) &&
+          ((parsed.industry && r.industry && sameName(parsed.industry, r.industry)) ||
+            (parsed.companyType !== "기타" && r.companyType === parsed.companyType))),
     );
     if (similar.length > 0) {
       tier = "similar";
       picked = rank(similar);
     } else {
       tier = "default";
-      picked = rank(approved).filter((r) => r.companyType === parsed.companyType || keywordScore(parsed, r) > 0);
-      if (picked.length === 0) picked = rank(approved);
+      // 대분류를 알면 다른 직군 후기로 채우지 않는다(간호사에게 개발 질문이 나가지 않게)
+      picked = parsed.jobCategory
+        ? []
+        : rank(approved).filter((r) => r.companyType === parsed.companyType || keywordScore(parsed, r) > 0);
+      if (picked.length === 0 && !parsed.jobCategory) picked = rank(approved);
     }
   }
 

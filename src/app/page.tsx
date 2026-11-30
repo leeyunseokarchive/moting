@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { SiteFooter } from "@/components/ui/site-footer";
 import { TopBar } from "@/components/ui/top-bar";
@@ -17,6 +18,8 @@ const STEPS = [
     body: "면접관이 말을 걸고, 꼬리를 물고, 때로는 끊습니다. 끝나면 답변마다 다시 듣고 고칠 점을 확인해요.",
   },
 ];
+
+const order = (i: number) => ({ "--i": i }) as CSSProperties;
 
 export default function Home() {
   return (
@@ -40,7 +43,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section aria-label="면접장 미리보기" className="mx-auto max-w-5xl px-4 sm:px-6">
+        <section aria-label="면접장 미리보기" className="rise mx-auto max-w-5xl px-4 [animation-delay:240ms] sm:px-6">
           <HeroStage />
         </section>
 
@@ -48,8 +51,11 @@ export default function Home() {
           <h2 className="text-[28px] sm:text-[40px]">세 단계면 충분해요.</h2>
           <ol className="mt-10 grid gap-8 sm:grid-cols-3 sm:gap-10">
             {STEPS.map((s, i) => (
-              <li key={s.title} className="border-t border-hairline pt-5">
-                <span className="tabular text-[15px] font-semibold text-accent">{i + 1}</span>
+              <li key={s.title} className="reveal-view" style={order(i)}>
+                <span aria-hidden className="step-line">
+                  <i style={order(i)} />
+                </span>
+                <span className="tabular mt-5 block text-[15px] font-semibold text-accent">{i + 1}</span>
                 <h3 className="mt-2 text-[21px]">{s.title}</h3>
                 <p className="mt-2 text-[16px] text-ink-2">{s.body}</p>
               </li>
@@ -66,8 +72,8 @@ export default function Home() {
                 목소리를 다시 들을 수 있어요.
               </p>
             </div>
-            <figure aria-label="평가지 예시" className="rotate-[-0.6deg] rounded-[6px] bg-white p-6 shadow-[var(--shadow-paper)]">
-              <p className="text-[13px] text-ink-3">Q. 성능을 개선했다고 했는데 측정은 어떻게 했나요?</p>
+            <figure aria-label="평가지 예시" className="paper-settle rotate-[-0.6deg] rounded-[6px] bg-white p-6 shadow-[var(--shadow-paper)]">
+              <p className="text-[13px] text-ink-2">Q. 성능을 개선했다고 했는데 측정은 어떻게 했나요?</p>
               <p className="mt-3 text-[16px] leading-8">
                 저는 API 서버를 맡았고,{" "}
                 <span className="relative inline-block">
@@ -79,7 +85,7 @@ export default function Home() {
                 줄였습니다. 측정은{" "}
                 <span className="underline decoration-pen decoration-wavy decoration-[1.5px] underline-offset-4">열심히</span> 했습니다.
               </p>
-              <p className="mt-2 text-right font-pen text-[22px] leading-none text-pen">측정 방법은? 도구·지표</p>
+              <p className="mt-2 text-right font-pen text-[22px] leading-none text-pen-ink">측정 방법은? 도구·지표</p>
             </figure>
           </div>
         </section>

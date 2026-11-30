@@ -13,6 +13,18 @@ describe("matchReviews", () => {
     expect(r.reviewIds.every((id) => id.startsWith("sample_hanbit_sw"))).toBe(true);
   });
 
+  it("같은 대분류의 다른 직무명 후기도 similar 후보에 넣는다", () => {
+    const r = matchReviews(parsed({ company: "새회사", job: "전략기획", companyType: "기타", jobCategory: "office" }), SAMPLE_REVIEWS);
+    expect(r.tier).toBe("similar");
+    expect(r.reviewIds.length).toBeGreaterThan(0);
+  });
+
+  it("대분류가 있는데 같은 대분류 후기가 없으면 다른 직군 후기로 채우지 않는다", () => {
+    const r = matchReviews(parsed({ company: "새병원", job: "간호사", jobCategory: "care" }), SAMPLE_REVIEWS);
+    expect(r.tier).toBe("default");
+    expect(r.reviewIds).toEqual([]);
+  });
+
   it("같은 회사만 있으면 company 단계", () => {
     const r = matchReviews(parsed({ company: "한빛전자", job: "인사" }), SAMPLE_REVIEWS);
     expect(r.tier).toBe("company");

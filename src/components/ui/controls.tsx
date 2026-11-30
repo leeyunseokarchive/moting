@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 
 export function Segmented<T extends string | number>({
   value,
@@ -99,8 +99,12 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
   );
 }
 
-export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-[var(--radius-lg)] bg-white p-6 shadow-[var(--shadow-card)] sm:p-7 ${className}`}>{children}</section>;
+export function Card({ children, className = "", style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
+  return (
+    <section style={style} className={`rounded-[var(--radius-lg)] bg-white p-6 shadow-[var(--shadow-card)] sm:p-7 ${className}`}>
+      {children}
+    </section>
+  );
 }
 
 /** 라벨이 붙은 입력 칸. 버튼 묶음을 감쌀 때는 라벨 클릭이 첫 버튼을 누르지 않도록 as="div"로 쓴다 */

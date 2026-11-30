@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { matchReviews } from "../src/lib/pipeline/match";
 import { buildSetup } from "../src/lib/pipeline/setup";
-import { bankCandidates, bankRoles, companyProfile, datasetReviews, seedReviews } from "../src/lib/seed/dataset";
+import { bankCandidates, bankRoles, companyProfile, datasetReviews, reviewFromRaw, seedReviews } from "../src/lib/seed/dataset";
 import { SAMPLE_REVIEWS } from "../src/lib/seed/reviews";
 import { FileStore } from "../src/lib/store/file";
 import { ParsedInputSchema, ReviewSchema, type ParsedInput } from "../src/lib/types";
@@ -97,6 +97,11 @@ describe("질문 은행", () => {
     expect(top.some((q) => /redis|kafka|트랜잭션/i.test(q.question))).toBe(true);
   });
 
+  it("IT가 아닌 대분류면 은행(IT) 질문을 넣지 않는다", async () => {
+    const { plan } = await buildSetup(parsed("디자인랩", "웹 디자이너", { jobCategory: "creative" }), { tier: "default", reviewIds: [], summary: "" }, [], "");
+    expect(plan.some((q) => q.source === "bank")).toBe(false);
+  });
+
   it("은행 질문에는 출처를 남기고 실제 출제로 표시하지 않는다", async () => {
     const { plan } = await buildSetup(parsed("쿠팡", "백엔드 개발자"), { tier: "default", reviewIds: [], summary: "" }, [], "");
     const banked = plan.filter((q) => q.source === "bank");
@@ -120,5 +125,30 @@ describe("FileStore 후기 저장", () => {
     expect(all).toHaveLength(seedReviews().length);
     expect(all.filter((r) => r.embedding)).toHaveLength(40);
     await fs.rm(dir, { recursive: true });
+  });
+});
+
+describe("직무 대분류 필드", () => {
+  const raw = (extra: object) => ({
+    id: "x",
+    company: "가람병원",
+    job: "간호사",
+    stage: null,
+    format: { interviewers: 2, duration_min: null, mode: null, coding_test: null, notes: "" },
+    questions: [],
+    atmosphere: null,
+    pressure: null,
+    source_site: "t",
+    added_at: "2026-01-01T00:00:00Z",
+    ...extra,
+  });
+  it("job_category를 읽고, 없으면 직무명으로 분류한다", () => {
+    expect(reviewFromRaw(raw({ job: "개발", job_category: "care" })).jobCategory).toBe("care");
+    expect(reviewFromRaw(raw({})).jobCategory).toBe("care");
+    expect(datasetReviews().every((r) => r.jobCategory === "it")).toBe(true);
+  });
+  it("job_category가 올바른 분류 id가 아니면 직무명으로 분류한다", () => {
+    expect(reviewFromRaw(raw({ job_category: "it " })).jobCategory).toBe("care");
+    expect(reviewFromRaw(raw({ job_category: "zzz" })).jobCategory).toBe("care");
   });
 });

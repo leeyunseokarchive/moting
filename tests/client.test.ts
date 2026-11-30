@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { VoiceMetricsSchema } from "../src/lib/types";
 import { Pcm16Accumulator, resampleInt16 } from "../src/client/audio/pcm";
-import { countFillers, faceMetrics, locateWords, paceLabel, voiceMetrics } from "../src/client/metrics";
+import { estimateF0 } from "../src/client/audio/pitch";
+import { countFillers, faceMetrics, locateWords, paceLabel, stabilityLabel, stabilityScore, voiceMetrics } from "../src/client/metrics";
 
 describe("resampleInt16", () => {
   it("24k → 16k는 길이가 2/3이 되고 값이 보간된다", () => {
@@ -74,5 +76,58 @@ describe("faceMetrics", () => {
     const m = faceMetrics(s, 0, 3)!;
     expect(m.gazeAwayRatio).toBeCloseTo(0.25);
     expect(m.blinkPerMin).toBeCloseTo(40);
+  });
+});
+
+describe("estimateF0", () => {
+  const sr = 48000;
+  const sine = (hz: number, amp: number) => Float32Array.from({ length: 4800 }, (_, i) => amp * Math.sin((2 * Math.PI * hz * i) / sr));
+  it("사인파의 F0를 찾는다", () => {
+    expect(estimateF0(sine(120, 0.3), sr)).toBeGreaterThan(117);
+    expect(estimateF0(sine(120, 0.3), sr)).toBeLessThan(123);
+    expect(estimateF0(sine(220, 0.3), sr)).toBeGreaterThan(215);
+    expect(estimateF0(sine(220, 0.3), sr)).toBeLessThan(225);
+  });
+  it("무음·잡음·너무 작은 소리는 null", () => {
+    expect(estimateF0(new Float32Array(4800), sr)).toBeNull();
+    let seed = 12345;
+    const noise = Float32Array.from({ length: 4800 }, () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return (seed / 2 ** 32 - 0.5) * 0.6;
+    });
+    expect(estimateF0(noise, sr)).toBeNull();
+    expect(estimateF0(sine(120, 0.002), sr)).toBeNull();
+  });
+});
+
+describe("전달 안정감", () => {
+  it("항목별 임계값 선형 보간", () => {
+    expect(stabilityScore({ pitchStepSt: 0.5, rateCv: 0.1, fillersPerMin: 1, dbStdev: 3 })).toBe(100);
+    expect(stabilityScore({ pitchStepSt: 2.5, rateCv: 0.6, fillersPerMin: 12, dbStdev: 12 })).toBe(0);
+    expect(stabilityScore({ rateCv: 0.15, fillersPerMin: 2, dbStdev: 4 })).toBe(100);
+    expect(stabilityScore({ pitchStepSt: 1.3, rateCv: 0.325, fillersPerMin: 6, dbStdev: 7 })).toBe(50);
+  });
+  it("등급 경계", () => {
+    expect([75, 74, 50, 49].map(stabilityLabel)).toEqual(["안정", "보통", "보통", "흔들림"]);
+  });
+  const speak = (sec: number) =>
+    Array.from({ length: sec * 2 }, (_, i) => ({ word: "가나다", start: i * 0.5, end: i * 0.5 + 0.4 }));
+  const frames = (n: number): [number, number][] => Array.from({ length: n }, (_, i) => [i * 0.1, 150 + (i % 2)]);
+  it("5초 미만 답변은 stability 없음", () => {
+    expect(voiceMetrics(speak(4), [], 0, frames(30)).stability).toBeUndefined();
+  });
+  it("유성 프레임 10개 미만이면 pitchStepSt 없음", () => {
+    expect(voiceMetrics(speak(12), [], 0, frames(9)).pitchStepSt).toBeUndefined();
+    expect(voiceMetrics(speak(12), [], 0, frames(10)).pitchStepSt).toBeGreaterThan(0);
+  });
+  it("균일한 속도면 rateCv가 작고 stability가 계산된다", () => {
+    const m = voiceMetrics(speak(12), [], 0, frames(30));
+    expect(m.rateCv).toBeLessThan(0.15);
+    expect(m.stability).toBeGreaterThanOrEqual(0);
+  });
+  it("구 데이터(새 필드 없음)도 파싱된다", () => {
+    expect(() =>
+      VoiceMetricsSchema.parse({ durationSec: 1, avgDb: -30, dbStdev: 1, syllablesPerMin: 1, fillerCount: 0, fillers: [], latencySec: 0, longPauses: 0 }),
+    ).not.toThrow();
   });
 });

@@ -1,11 +1,13 @@
 "use client";
 
-import { Suspense, useState, type FormEvent } from "react";
+import { Suspense, useState, type CSSProperties, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { Check, Plus, Trash } from "@phosphor-icons/react";
 import { TopBar } from "@/components/ui/top-bar";
 import { Button, ButtonLink, Spinner } from "@/components/ui/button";
 import { Card, Field, LevelPicker, Notice, PageHeader, Segmented } from "@/components/ui/controls";
+
+const order = (i: number) => ({ "--i": i }) as CSSProperties;
 
 const COMPANY_TYPES = ["대기업", "중견기업", "공기업", "스타트업", "외국계", "기타"] as const;
 
@@ -29,6 +31,7 @@ function ReviewFormInner() {
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   function updateQuestion(idx: number, val: string) {
     setQuestions((prev) => prev.map((q, i) => (i === idx ? val : q)));
@@ -36,9 +39,14 @@ function ReviewFormInner() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    setAttempt((n) => n + 1);
     const cleaned = questions.map((q) => q.trim()).filter((q) => q.length >= 2);
     if (!company.trim() || !job.trim() || cleaned.length === 0) {
       setError("회사명, 직무, 실제 받은 질문 1개 이상을 입력해 주세요.");
+      // 빠진 첫 칸으로 바로 데려간다
+      const form = e.currentTarget as HTMLFormElement;
+      const missing = !company.trim() ? "company" : !job.trim() ? "job" : "question";
+      form.querySelector<HTMLInputElement>(`[name="${missing}"]`)?.focus();
       return;
     }
     setSubmitting(true);
@@ -79,7 +87,7 @@ function ReviewFormInner() {
     return (
       <main id="main" className="mx-auto max-w-xl px-4 py-20 text-center">
         <Card className="rise space-y-4 py-10">
-          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-positive-soft text-positive">
+          <div className="stamp mx-auto flex size-12 items-center justify-center rounded-full bg-positive-soft text-positive [animation-delay:180ms]">
             <Check size={24} weight="bold" />
           </div>
           <h1 className="text-[24px]">면접 후기를 남겨주셔서 고맙습니다</h1>
@@ -100,13 +108,14 @@ function ReviewFormInner() {
         다녀오신 면접장의 인원, 분위기, 기억나는 질문을 적어주시면 면접 재현 정확도가 높아집니다.
       </PageHeader>
 
-      <form onSubmit={handleSubmit} className="mt-8 space-y-4">
-        <Card className="space-y-4">
+      <form onSubmit={handleSubmit} className="stagger mt-8 space-y-4">
+        <Card style={order(0)} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="회사명 *">
               <input
                 type="text"
                 required
+                name="company"
                 value={company}
                 onChange={(e) => setCompany(e.target.value)}
                 placeholder="예) 네이버"
@@ -117,6 +126,7 @@ function ReviewFormInner() {
               <input
                 type="text"
                 required
+                name="job"
                 value={job}
                 onChange={(e) => setJob(e.target.value)}
                 placeholder="예) 백엔드 개발"
@@ -199,8 +209,8 @@ function ReviewFormInner() {
           </Field>
         </Card>
 
-        <Card className="space-y-3">
-          <div className="flex items-center justify-between">
+        <Card style={order(1)} className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
             <h2 className="text-[17px] text-ink">실제 받았던 질문 *</h2>
             <Button
               type="button"
@@ -213,9 +223,13 @@ function ReviewFormInner() {
           </div>
 
           {questions.map((q, idx) => (
-            <div key={idx} className="flex items-center gap-2">
+            // 추가한 줄만 올라오며 들어오고 바로 입력할 수 있게 포커스를 받는다. 처음 줄은 페이지와 함께 들어온다
+            <div key={idx} className={`flex items-center gap-2 ${idx > 0 ? "rise" : ""}`}>
               <input
                 type="text"
+                name="question"
+                autoFocus={idx > 0}
+                aria-label={`실제 받은 질문 ${idx + 1}`}
                 value={q}
                 onChange={(e) => updateQuestion(idx, e.target.value)}
                 placeholder={`질문 ${idx + 1} (예: Redis 락 대신 Lua 스크립트를 쓴 이유가 무엇인가요?)`}
@@ -225,8 +239,8 @@ function ReviewFormInner() {
                 <button
                   type="button"
                   onClick={() => setQuestions((prev) => prev.filter((_, i) => i !== idx))}
-                  className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-danger-soft hover:text-danger"
-                  aria-label="질문 삭제"
+                  className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-2 transition-[background-color,color,transform] hover:bg-danger-soft hover:text-danger active:scale-90"
+                  aria-label={`질문 ${idx + 1} 삭제`}
                 >
                   <Trash size={16} />
                 </button>
@@ -235,7 +249,7 @@ function ReviewFormInner() {
           ))}
         </Card>
 
-        <Card className="space-y-4">
+        <Card style={order(2)} className="space-y-4">
           <Field label="다음 지원자를 위한 조언 (선택)">
             <textarea
               rows={2}
@@ -259,9 +273,14 @@ function ReviewFormInner() {
           )}
         </Card>
 
-        {error && <Notice tone="error">{error}</Notice>}
+        {/* 같은 오류를 다시 내도 다시 떠오르게 제출마다 새로 그린다 */}
+        {error && (
+          <div key={attempt} className="rise">
+            <Notice tone="error">{error}</Notice>
+          </div>
+        )}
 
-        <div className="flex justify-end">
+        <div style={order(3)} className="flex justify-end">
           <Button type="submit" size="lg" loading={submitting}>
             후기 제출하기
           </Button>

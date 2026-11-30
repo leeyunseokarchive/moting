@@ -17,7 +17,10 @@
   --accent-press: #0062c4;
   --accent-soft: #e8f1fc;
   --pen: #ff3b30;
-  --positive: #248a3d;
+  /* 펜 색 글자. 획은 --pen 그대로 두고, 글자만 대비 4.5:1을 넘게 한 톤 짙게 쓴다 */
+  --pen-ink: #d70015;
+  /* 흰 종이·연한 초록 위 작은 글자도 4.5:1을 넘는 초록 */
+  --positive: #1f7a35;
   --warn: #b25000;
   --danger: #c4271d;
   --danger-soft: #fbe9e8;
@@ -62,6 +65,7 @@
   --color-accent-press: var(--accent-press);
   --color-accent-soft: var(--accent-soft);
   --color-pen: var(--pen);
+  --color-pen-ink: var(--pen-ink);
   --color-positive: var(--positive);
   --color-warn: var(--warn);
   --color-danger: var(--danger);
@@ -146,8 +150,9 @@ p {
       border-color var(--dur-base) var(--ease-out),
       box-shadow var(--dur-base) var(--ease-out);
   }
+  /* ink-3은 흰 바탕에서 3.6:1이라 안내 글자로는 모자란다 */
   .field::placeholder {
-    color: var(--ink-3);
+    color: var(--ink-2);
   }
   .field:hover {
     border-color: color-mix(in srgb, var(--ink) 30%, var(--hairline));
@@ -266,6 +271,82 @@ p {
 }
 .fade {
   animation: fade var(--dur-base) var(--ease-out) both;
+}
+/* 자식이 차례로 들어온다. 순서는 자식마다 style의 --i로 주고, 긴 목록은 호출부에서 상한을 둔다.
+   backwards만: 등장이 끝난 뒤 hover·press 변형을 애니메이션이 덮지 않게 */
+.stagger > * {
+  animation: rise 480ms var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+/* 막대 채움: 왼쪽 끝에서 제 길이까지 자란다 */
+@keyframes fill-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+.fill-x {
+  transform-origin: left;
+  animation: fill-x var(--dur-stage) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+/* 확인 표시가 도장처럼 찍힌다 */
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-12deg);
+  }
+}
+.stamp {
+  animation: stamp 520ms var(--ease-overshoot) both;
+}
+/* 펼침 표시 화살표 */
+.caret {
+  transition: transform var(--dur-slow) var(--ease-spring);
+}
+details[open] > summary .caret {
+  transform: rotate(180deg);
+}
+
+/* ───────── 첫 화면: 스크롤해 들어오는 만큼 진행된다. 지원하지 않으면 끝난 모습으로 보인다 ───────── */
+/* 세 단계 막대는 /new의 단계 막대와 같은 모양이다. 읽어 내려가는 만큼 하나씩 찬다 */
+.step-line {
+  display: block;
+  height: 4px;
+  /* hidden은 스크롤 컨테이너가 되어 view() 타임라인이 이 상자에 묶인다. clip은 잘라내기만 한다 */
+  overflow: clip;
+  border-radius: 999px;
+  background: var(--fill);
+}
+.step-line > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transform-origin: left;
+}
+@supports (animation-timeline: view()) {
+  .step-line > i {
+    animation: fill-x var(--ease-out) both;
+    animation-timeline: view();
+    animation-range: entry calc(100% + var(--i, 0) * 48px) entry calc(100% + 160px + var(--i, 0) * 48px);
+  }
+  .reveal-view {
+    animation: rise var(--ease-out) both;
+    animation-timeline: view();
+    animation-range: entry 0% entry calc(60% + var(--i, 0) * 10%);
+  }
+  /* 평가지가 책상에 내려앉듯 기울기가 잦아든다. 다 내려앉은 뒤 펜(.pen-stroke-view)이 그려진다 */
+  .paper-settle {
+    animation: paper-settle var(--ease-out) both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 100%;
+  }
+}
+@keyframes paper-settle {
+  from {
+    opacity: 0;
+    transform: translateY(32px) rotate(-2.4deg);
+  }
 }
 
 @keyframes pen-draw {
@@ -403,6 +484,91 @@ p {
   }
 }
 
+/* 발언권 선: 소리가 나기 시작한 면접관 창 아래에 그어진다. 넘겨줄 때 앞 선은 빨리 접히고 새 선이 조금 늦게 그어진다 */
+.tile:focus-visible {
+  border-radius: var(--radius-lg);
+  outline-offset: 4px;
+}
+.tile-floor {
+  position: absolute;
+  inset: auto 24px 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--accent);
+  transform: scaleX(0);
+  transition: transform var(--dur-base) var(--ease-in);
+}
+.tile[data-voice="on"] .tile-floor {
+  transform: scaleX(1);
+  transition: transform var(--dur-stage) var(--ease-out) var(--dur-fast);
+}
+
+/* 듣는 중: 점 둘레가 내 목소리 크기만큼 부푼다(--level은 마이크 프레임이 직접 쓴다) */
+.listen-dot {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: var(--positive);
+}
+.listen-dot::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--positive) 24%, transparent);
+  transform: scale(calc(0.5 + var(--level, 0) * 0.7));
+  transition: transform 140ms var(--ease-out);
+}
+
+/* 생각 중: 세 점이 차례로 떠오른다 */
+.thinking-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+.thinking-dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--ink-2);
+  opacity: 0.4;
+  animation: thinking-dot 1.2s ease-in-out infinite;
+}
+.thinking-dots i:nth-child(2) {
+  animation-delay: 160ms;
+}
+.thinking-dots i:nth-child(3) {
+  animation-delay: 320ms;
+}
+@keyframes thinking-dot {
+  40% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+/* 자막 띠: 꺼도 자리는 남겨 면접관 창이 움직이지 않게 하고, 글자만 나타나고 사라진다 */
+.caption-band {
+  transition:
+    opacity var(--dur-slow) var(--ease-out),
+    transform var(--dur-slow) var(--ease-out);
+}
+.caption-band[data-on="false"] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity var(--dur-base) var(--ease-in),
+    transform var(--dur-base) var(--ease-in),
+    visibility 0s linear var(--dur-base);
+}
+/* 좁은 화면은 창이 세로로 쌓여 스크롤하므로 빈 자리를 남기지 않는다 */
+@media (max-width: 639px) {
+  .caption-band[data-on="false"] {
+    display: none;
+  }
+}
+
 /* ───────── 면접 자막: 질문한 면접관 자리 아래에 놓이고, 가사처럼 최근 줄만 또렷하다 ───────── */
 .caption {
   margin-inline: auto;
@@ -456,9 +622,7 @@ p {
   display: block;
   width: fit-content;
   margin-inline: auto;
-  background: linear-gradient(100deg, var(--ink) 30%, color-mix(in srgb, var(--ink) 62%, var(--accent)));
-  background-clip: text;
-  color: transparent;
+  color: var(--ink);
   mask: linear-gradient(100deg, #000 46%, transparent 54%) 0 0 / 240% 100% no-repeat;
   animation: caption-line 520ms var(--ease-out) both;
 }
@@ -495,6 +659,110 @@ p {
   }
 }
 
+/* ───────── 단계형 입력(/new) ───────── */
+/* 선택 카드: 테두리·체크는 겹쳐 둔 층의 opacity·scale만 바뀐다 */
+.choice {
+  position: relative;
+  /* 버튼은 내용을 세로 가운데에 두므로, 한 줄 높이가 다른 카드끼리도 위쪽을 맞춘다 */
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  cursor: pointer;
+  border-radius: var(--radius-lg);
+  background: #fff;
+  padding: 16px;
+  text-align: left;
+  box-shadow: var(--shadow-card);
+  /* backwards만: 등장이 끝난 뒤 hover·press 변형을 애니메이션이 덮지 않게 */
+  animation: rise 480ms var(--ease-out) backwards;
+  transition: transform var(--dur-slow) var(--ease-spring);
+}
+@media (min-width: 640px) {
+  .choice {
+    padding: 18px 20px;
+  }
+}
+.choice::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px var(--accent);
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+  pointer-events: none;
+}
+.choice[data-checked="true"]::after {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .choice:hover {
+    transform: translateY(-2px);
+  }
+}
+.choice:active {
+  transform: scale(0.98);
+  transition-duration: var(--dur-fast);
+}
+.choice-mark {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    transform var(--dur-slow) var(--ease-overshoot);
+}
+.choice[data-checked="true"] .choice-mark {
+  opacity: 1;
+  transform: scale(1);
+}
+/* 단계 이동: 앞으로 가면 오른쪽에서, 뒤로 가면 왼쪽에서 들어온다 */
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--step-from, 28px));
+  }
+}
+.step-in {
+  animation: step-in 420ms var(--ease-out) both;
+}
+.step-in[data-dir="back"] {
+  --step-from: -28px;
+}
+/* 단계 제목은 스크립트로만 포커스를 받는다. 위치 안내용이라 링을 그리지 않는다 */
+.step-title:focus-visible {
+  outline: none;
+}
+.step-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dur-stage) var(--ease-spring);
+}
+.step-bar[data-on="true"] > i {
+  transform: scaleX(1);
+}
+.drop[data-over="true"] .drop-icon {
+  transform: translateY(-3px) scale(1.08);
+}
+.drop-icon {
+  transition: transform var(--dur-slow) var(--ease-overshoot);
+}
+
 /* ───────── 페이지 전환 ───────── */
 @keyframes page-out {
   to {
@@ -527,5 +795,25 @@ p {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+  }
+  /* 스크롤에 묶인 애니메이션은 시간 값을 무시하므로 따로 끈다. 끄면 끝난 모습(막대 참, 펜 다 그려짐)이 남는다.
+     시간 기반 .stagger·.fill-x·.stamp·.caret은 위 규칙이 즉시 끝낸다 */
+  .step-line > i,
+  .reveal-view,
+  .paper-settle,
+  .pen-stroke-view {
+    animation: none !important;
+  }
+  /* 면접장: 움직임 대신 끝난 모습을 둔다. 종료 예고 선은 줄지 않고 그대로 남고(문구가 남은 시간을 알린다),
+     생각 중 점은 멈춰 보이며, 목소리 크기 원은 끈다 */
+  .turn-ending,
+  .thinking-dots i {
+    animation: none !important;
+  }
+  .thinking-dots i {
+    opacity: 0.7;
+  }
+  .listen-dot::before {
+    display: none;
   }
 }

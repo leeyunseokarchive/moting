@@ -5,7 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import { Plus, Trash, ArrowRight, EyeSlash, Eye } from "@phosphor-icons/react";
 import { TopBar, DemoBadge } from "@/components/ui/top-bar";
 import { Button, Spinner } from "@/components/ui/button";
-import { Card, Field, LevelPicker, Notice, PageHeader, Segmented, Toggle } from "@/components/ui/controls";
+import { Card, Field, LevelPicker, Notice, Segmented, Toggle } from "@/components/ui/controls";
+import { SetupSummary } from "./summary";
 import { SiteFooter } from "@/components/ui/site-footer";
 import { getSession, patchSession, type PublicSession } from "@/client/api";
 import { PERSONAS, persona, resolvePortrait } from "@/lib/interviewers";
@@ -100,6 +101,9 @@ function SetupInner() {
   const [profile, setProfile] = useState<EnvironmentProfile | null>(null);
   const [plan, setPlan] = useState<QuestionPlanItem[]>([]);
   const [hidePlan, setHidePlan] = useState(true);
+  // 서버에 저장된 원본. 편집(또는 클라이언트 보정)이 있을 때만 PATCH한다
+  const [baseline, setBaseline] = useState("");
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -111,6 +115,7 @@ function SetupInner() {
         if (!alive) return;
         const lead = s.profile.interviewers.find((i) => i.isLead) ?? s.profile.interviewers[0];
         setSession(s);
+        setBaseline(JSON.stringify({ profile: s.profile, plan: s.plan, hidePlan: true }));
         // 예전 세션은 이름에 직함이 붙어 있다
         setProfile({ ...s.profile, interviewers: s.profile.interviewers.map((iv) => ({ ...iv, name: iv.name.split(/\s+/)[0] })) });
         setPlan(ensureDefaultBookends(s.plan, lead.id, s.profile.frequentProbes));
@@ -238,7 +243,9 @@ function SetupInner() {
     setSaving(true);
     setError(null);
     try {
-      await patchSession(id, { profile, plan, hidePlan });
+      if (JSON.stringify({ profile, plan, hidePlan }) !== baseline) {
+        await patchSession(id, { profile, plan, hidePlan });
+      }
       router.push(`/interview/${id}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "설정을 저장하지 못했습니다");
@@ -248,7 +255,7 @@ function SetupInner() {
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <TopBar center={<span className="text-[14px] font-medium text-ink-2">2 / 3 · 면접장 설정</span>}>
+      <TopBar center={<span className="text-[14px] font-medium text-ink-2">4 / 4 · 면접장 확인</span>}>
         <DemoBadge show={session.demo} />
         <Button onClick={handleStart} loading={saving}>
           면접장 입장하기
@@ -257,11 +264,19 @@ function SetupInner() {
       </TopBar>
 
       <main id="main" className="mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6 sm:py-12">
-        <PageHeader eyebrow={`${session.parsed.company} · ${session.parsed.job} (${session.parsed.stage})`} title="구성된 면접장을 확인하고 다듬어 주세요">
-          {session.match.summary} — 면접관 수, 압박 강도, 예상 질문을 실제 안내받은 전형에 맞게 조정할 수 있습니다.
-        </PageHeader>
+        <SetupSummary
+          session={{ ...session, profile }}
+          planCount={plan.length}
+          saving={saving}
+          detailsOpen={detailsOpen}
+          onStart={handleStart}
+          onEdit={() => setDetailsOpen((o) => !o)}
+        />
 
         {error && <Notice tone="error">{error}</Notice>}
+
+        {detailsOpen && (
+        <div id="setup-details" className="fade space-y-6">
 
         {/* 매칭 근거 및 환경 설정 */}
         <Card className="space-y-6">
@@ -536,6 +551,8 @@ function SetupInner() {
             <ArrowRight size={18} />
           </Button>
         </div>
+        </div>
+        )}
       </main>
       <SiteFooter credits={plan.map((q) => q.credit)} className="max-w-4xl" />
     </div>

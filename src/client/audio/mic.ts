@@ -1,5 +1,6 @@
 "use client";
 
+import { estimateF0 } from "./pitch";
 import { float32ToInt16, rmsDb } from "./pcm";
 
 export type MicFrame = { pcm: Int16Array; db: number; t: number };
@@ -19,6 +20,7 @@ export class MicCapture {
   private listeners = new Set<(f: MicFrame) => void>();
   private muted = false;
   levels: [number, number][] = [];
+  pitches: [number, number][] = []; // [t, F0(Hz)], 유성 프레임만
 
   static async devices(): Promise<{ inputs: MediaDeviceInfo[]; outputs: MediaDeviceInfo[]; cameras: MediaDeviceInfo[] }> {
     const all = await navigator.mediaDevices.enumerateDevices();
@@ -48,7 +50,11 @@ export class MicCapture {
     this.node.port.onmessage = (e: MessageEvent<Float32Array>) => {
       const db = rmsDb(e.data);
       const t = this.now();
-      if (this.recorder) this.levels.push([t, db]);
+      if (this.recorder) {
+        this.levels.push([t, db]);
+        const f0 = estimateF0(e.data, this.sampleRate);
+        if (f0 !== null) this.pitches.push([t, f0]);
+      }
       if (this.muted) return;
       const frame = { pcm: float32ToInt16(e.data), db, t };
       this.listeners.forEach((l) => l(frame));
@@ -80,6 +86,7 @@ export class MicCapture {
     this.recorder = new MediaRecorder(this.stream, mime ? { mimeType: mime, audioBitsPerSecond: 48000 } : undefined);
     this.chunks = [];
     this.levels = [];
+    this.pitches = [];
     this.recorder.ondataavailable = (e) => e.data.size > 0 && this.chunks.push(e.data);
     this.recorder.start(1000);
     this.startedAt = performance.now();

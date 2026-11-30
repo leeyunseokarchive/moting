@@ -1,0 +1,419 @@
+"use client";
+
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Check, FileArrowUp, FileText, LinkSimple, PencilSimple, X } from "@phosphor-icons/react";
+import { Segmented } from "@/components/ui/controls";
+import { JOB_CATEGORIES, type JobCategoryId } from "@/lib/jobs";
+import type { CompanyOption } from "@/lib/companies";
+
+export type DocMode = "url" | "file" | "text";
+export type DocInput = { mode: DocMode; url: string; text: string; file: File | null };
+
+export const blank = (mode: DocMode): DocInput => ({ mode, url: "", text: "", file: null });
+export const filled = (d: DocInput) => (d.mode === "file" ? Boolean(d.file) : Boolean((d.mode === "url" ? d.url : d.text).trim()));
+
+/** 기업 카드 묶음에서 "직접 입력"을 뜻하는 값. 실제 회사명과 겹치지 않는다. */
+export const CUSTOM = "__custom__";
+
+const MAX_FILE_BYTES = 8 * 1024 * 1024;
+export const MAX_MATERIAL_FILES = 4;
+const ACCEPTED_FILE = /\.(pdf|docx|hwp|hwpx|txt|md)$/i;
+
+function fileSize(bytes: number) {
+  return bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)}KB` : `${(bytes / 1024 / 1024).toFixed(1)}MB`;
+}
+
+/** 카드형 라디오 묶음. 선택이 포커스를 따라가고(방향키·Home·End), Tab은 묶음 안에서 한 번만 멈춘다. */
+function RadioCards<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  className,
+  render,
+}: {
+  label: string;
+  value: T | "";
+  options: readonly T[];
+  onChange: (v: T) => void;
+  className: string;
+  render: (v: T, checked: boolean) => ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const current = options.indexOf(value as T);
+
+  function onKeyDown(e: KeyboardEvent, i: number) {
+    const n = options.length;
+    const next =
+      e.key === "ArrowRight" || e.key === "ArrowDown"
+        ? (i + 1) % n
+        : e.key === "ArrowLeft" || e.key === "ArrowUp"
+          ? (i - 1 + n) % n
+          : e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? n - 1
+              : -1;
+    if (next < 0) return;
+    e.preventDefault();
+    onChange(options[next]);
+    ref.current?.querySelectorAll<HTMLElement>('[role="radio"]')[next]?.focus();
+  }
+
+  return (
+    <div ref={ref} role="radiogroup" aria-label={label} className={className}>
+      {options.map((v, i) => {
+        const checked = i === current;
+        return (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={checked}
+            tabIndex={checked || (current < 0 && i === 0) ? 0 : -1}
+            onClick={() => onChange(v)}
+            onKeyDown={(e) => onKeyDown(e, i)}
+            data-checked={checked}
+            className="choice"
+            style={{ animationDelay: `${Math.min(i, 10) * 35}ms` }}
+          >
+            {render(v, checked)}
+            <span aria-hidden className="choice-mark">
+              <Check size={12} weight="bold" />
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function JobStep({
+  category,
+  onCategory,
+  detail,
+  onDetail,
+}: {
+  category: JobCategoryId | null;
+  onCategory: (id: JobCategoryId) => void;
+  detail: string;
+  onDetail: (v: string) => void;
+}) {
+  // 좁은 화면에서는 세부 직무 칸이 카드 아래 화면 밖에 생긴다. 처음 고를 때 한 번만 보이게 끌어온다.
+  const detailRef = useRef<HTMLLabelElement>(null);
+  const shown = useRef(Boolean(category));
+  useEffect(() => {
+    if (!category || shown.current) return;
+    shown.current = true;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    detailRef.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+  }, [category]);
+
+  return (
+    <div className="space-y-6">
+      <RadioCards
+        label="직무 분류"
+        value={category ?? ""}
+        options={JOB_CATEGORIES.map((c) => c.id)}
+        onChange={onCategory}
+        className="grid gap-3 sm:grid-cols-2"
+        render={(id) => {
+          const c = JOB_CATEGORIES.find((x) => x.id === id)!;
+          return (
+            <span className="block pr-8">
+              <span className="block text-[17px] font-semibold text-ink">{c.label}</span>
+              <span className="mt-0.5 block text-[14px] text-ink-2">{c.type}</span>
+              <span className="mt-3 flex flex-wrap gap-1.5">
+                {c.competencies.slice(0, 2).map((k) => (
+                  <span key={k} className="rounded-full bg-canvas px-2.5 py-1 text-[13px] text-ink-2">
+                    {k}
+                  </span>
+                ))}
+              </span>
+            </span>
+          );
+        }}
+      />
+
+      {category && (
+        <label ref={detailRef} className="rise block scroll-mb-6 space-y-1.5">
+          <span className="block text-[14px] font-medium text-ink-2">
+            세부 직무 <span className="font-normal text-ink-2">(선택)</span>
+          </span>
+          <input
+            value={detail}
+            onChange={(e) => onDetail(e.target.value)}
+            placeholder="예) 백엔드 개발자, 일반 행원"
+            className="field h-12 rounded-[var(--radius-md)] px-4 text-[16px]"
+          />
+        </label>
+      )}
+    </div>
+  );
+}
+
+type Companies = { category: JobCategoryId; list: CompanyOption[] | null; error: boolean };
+
+export function CompanyStep({
+  category,
+  pick,
+  onPick,
+  customName,
+  onCustomName,
+  posting,
+  onPosting,
+}: {
+  category: JobCategoryId;
+  pick: string;
+  onPick: (v: string) => void;
+  customName: string;
+  onCustomName: (v: string) => void;
+  posting: DocInput;
+  onPosting: (patch: Partial<DocInput>) => void;
+}) {
+  const [data, setData] = useState<Companies>({ category, list: null, error: false });
+  useEffect(() => {
+    let live = true;
+    fetch(`/api/companies?category=${category}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((j: { companies: CompanyOption[] }) => live && setData({ category, list: j.companies, error: false }))
+      .catch(() => live && setData({ category, list: [], error: true }));
+    return () => {
+      live = false;
+    };
+  }, [category]);
+
+  const loading = data.category !== category || data.list === null;
+  const list = loading ? [] : (data.list ?? []);
+  const byName = new Map(list.map((c) => [c.company, c]));
+
+  return (
+    <div className="space-y-6">
+      {loading ? (
+        <div aria-busy className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="회사 목록을 불러오는 중">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className="h-[92px] animate-pulse rounded-[var(--radius-lg)] bg-white/70 shadow-[var(--shadow-card)]" />
+          ))}
+        </div>
+      ) : (
+        <>
+          {list.length === 0 && (
+            <p className="fade rounded-[var(--radius-md)] bg-white/60 px-4 py-3 text-[15px] text-ink-2">
+              {data.error
+                ? "회사 목록을 불러오지 못했어요. 회사를 직접 입력하거나 건너뛰세요"
+                : "아직 이 직무의 면접 후기가 없어요. 회사를 직접 입력하거나 건너뛰세요"}
+            </p>
+          )}
+          <RadioCards
+            label="회사"
+            value={pick}
+            options={[...list.map((c) => c.company), CUSTOM]}
+            onChange={onPick}
+            className="grid grid-cols-2 gap-3 sm:grid-cols-3"
+            render={(name) => {
+              const c = byName.get(name);
+              if (!c)
+                return (
+                  <span className="flex h-full min-h-[60px] flex-col justify-between gap-2 pr-6">
+                    <PencilSimple size={18} className="text-accent" />
+                    <span className="block text-[15px] font-semibold text-ink">다른 회사 직접 입력</span>
+                  </span>
+                );
+              return (
+                <span className="block min-w-0 pr-6">
+                  <span className="block break-keep text-[16px] font-semibold text-ink [overflow-wrap:anywhere]">
+                    {c.company}
+                  </span>
+                  <span className="mt-0.5 block truncate text-[13px] text-ink-2">
+                    {[c.industry, c.companyType].filter(Boolean).join(" · ") || " "}
+                  </span>
+                  <span className="tabular mt-3 block text-[13px] font-medium text-accent">후기 {c.reviewCount}개</span>
+                </span>
+              );
+            }}
+          />
+        </>
+      )}
+
+      {pick === CUSTOM && (
+        <div className="rise space-y-5 rounded-[var(--radius-lg)] bg-white p-6 shadow-[var(--shadow-card)]">
+          <label className="block space-y-1.5">
+            <span className="block text-[14px] font-medium text-ink-2">회사명</span>
+            <input
+              value={customName}
+              onChange={(e) => onCustomName(e.target.value)}
+              placeholder="예) 네이버"
+              autoComplete="organization"
+              className="field h-12 rounded-[var(--radius-md)] px-4 text-[16px]"
+            />
+          </label>
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[14px] font-medium text-ink-2">
+                채용공고 <span className="font-normal text-ink-2">(선택)</span>
+              </span>
+              <Segmented
+                label="채용공고 입력 방식"
+                value={posting.mode}
+                onChange={(mode) => onPosting({ mode })}
+                options={[
+                  { value: "url", label: "URL" },
+                  { value: "file", label: "파일" },
+                  { value: "text", label: "직접 입력" },
+                ]}
+              />
+            </div>
+            {posting.mode === "url" && (
+              <div className="relative flex items-center">
+                <LinkSimple size={18} className="pointer-events-none absolute left-4 text-ink-3" />
+                <input
+                  type="url"
+                  aria-label="채용공고 URL"
+                  value={posting.url}
+                  onChange={(e) => onPosting({ url: e.target.value })}
+                  placeholder="https://www.wanted.co.kr/wd/..."
+                  className="field h-12 rounded-[var(--radius-md)] pl-11 pr-4 text-[16px]"
+                />
+              </div>
+            )}
+            {posting.mode === "file" && (
+              <FileDrop files={posting.file ? [posting.file] : []} onFiles={(f) => onPosting({ file: f[0] ?? null })} max={1} />
+            )}
+            {posting.mode === "text" && (
+              <textarea
+                aria-label="채용공고 내용"
+                value={posting.text}
+                onChange={(e) => onPosting({ text: e.target.value })}
+                placeholder="예) [네이버] 2026 신입 백엔드 개발자 공개채용..."
+                className="field block h-36 rounded-[var(--radius-md)] p-4 text-[16px]"
+              />
+            )}
+            <p className="text-[13px] text-ink-2">공고가 있으면 자격요건과 전형을 읽어 질문에 반영합니다.</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function MaterialStep({
+  files,
+  onFiles,
+  text,
+  onText,
+}: {
+  files: File[];
+  onFiles: (f: File[]) => void;
+  text: string;
+  onText: (v: string) => void;
+}) {
+  return (
+    <div className="space-y-4">
+      <FileDrop files={files} onFiles={onFiles} max={MAX_MATERIAL_FILES} />
+      <label className="block space-y-1.5">
+        <span className="block text-[14px] font-medium text-ink-2">직접 붙여넣기</span>
+        <textarea
+          value={text}
+          onChange={(e) => onText(e.target.value)}
+          placeholder="자소서 문항과 답, 프로젝트 경험, 받은 면접 안내 메일을 그대로 붙여넣어도 됩니다."
+          className="field block h-44 rounded-[var(--radius-md)] p-4 text-[16px]"
+        />
+      </label>
+    </div>
+  );
+}
+
+/** 파일 끌어놓기. max개까지 받고, 넘치거나 형식·크기가 맞지 않으면 그 파일만 거른다. */
+export function FileDrop({ files, onFiles, max }: { files: File[]; onFiles: (f: File[]) => void; max: number }) {
+  const [over, setOver] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function take(list: FileList | null | undefined) {
+    if (!list?.length) return;
+    const next = max === 1 ? [] : [...files];
+    let err: string | null = null;
+    for (const f of Array.from(list)) {
+      if (!ACCEPTED_FILE.test(f.name)) err = "PDF, DOCX, HWP, TXT 파일만 올릴 수 있습니다.";
+      else if (f.size > MAX_FILE_BYTES) err = `${f.name} 파일이 8MB를 넘습니다.`;
+      else if (next.length >= max) err = `파일은 ${max}개까지 올릴 수 있습니다.`;
+      else if (!next.some((x) => x.name === f.name && x.size === f.size)) next.push(f);
+    }
+    setError(err);
+    // 받은 파일이 없으면(max 1에서 바꿔 넣으려던 파일이 걸러짐) 이미 고른 파일을 지우지 않는다
+    if (next.length) onFiles(next);
+  }
+
+  const full = files.length >= max;
+
+  return (
+    <div className="space-y-2">
+      {files.length > 0 && (
+        <ul className="space-y-2">
+          {files.map((f, i) => (
+            <li
+              key={`${f.name}-${f.size}`}
+              className="rise flex items-center gap-3 rounded-[var(--radius-md)] border border-accent/25 bg-accent-soft px-4 py-3"
+            >
+              <FileText size={22} className="shrink-0 text-accent" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[15px] font-medium text-ink" title={f.name}>
+                  {f.name}
+                </p>
+                <p className="tabular text-[13px] text-ink-2">{fileSize(f.size)}</p>
+              </div>
+              <button
+                type="button"
+                aria-label={`${f.name} 제거`}
+                onClick={() => onFiles(files.filter((_, j) => j !== i))}
+                className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-2 transition-transform hover:text-ink active:scale-90"
+              >
+                <X size={16} weight="bold" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!full && (
+        <label
+          onDragOver={(e) => {
+            e.preventDefault();
+            setOver(true);
+          }}
+          onDragLeave={() => setOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setOver(false);
+            take(e.dataTransfer.files);
+          }}
+          data-over={over}
+          className={`drop flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[var(--radius-md)] border border-dashed px-4 text-center transition-colors focus-within:border-accent focus-within:bg-accent-soft hover:border-accent ${
+            files.length ? "h-28" : "h-40"
+          } ${over ? "border-accent bg-accent-soft" : "border-hairline bg-white/60"}`}
+        >
+          <FileArrowUp size={24} className={`drop-icon ${over ? "text-accent" : "text-ink-3"}`} />
+          <span className="text-[16px] font-medium text-ink">
+            {files.length ? "파일 더 넣기" : "파일을 끌어다 놓거나 눌러서 선택하세요"}
+          </span>
+          <span className="text-[13px] text-ink-2">
+            PDF, DOCX, HWP, TXT · 각 8MB 이하{max > 1 ? ` · ${files.length}/${max}개` : ""}
+          </span>
+          <input
+            type="file"
+            multiple={max > 1}
+            accept=".pdf,.docx,.hwp,.hwpx,.txt,.md"
+            className="sr-only"
+            onChange={(e) => {
+              take(e.target.files);
+              e.target.value = "";
+            }}
+          />
+        </label>
+      )}
+      {error && (
+        <p role="alert" className="text-[13px] text-danger">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

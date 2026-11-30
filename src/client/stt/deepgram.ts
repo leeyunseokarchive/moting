@@ -4,7 +4,7 @@ import type { WordTiming } from "@/lib/types";
 import type { MicCapture } from "../audio/mic";
 import type { Stt, SttHandlers } from "./index";
 
-type DgWord = { word: string; punctuated_word?: string; start: number; end: number };
+type DgWord = { word: string; punctuated_word?: string; start: number; end: number; confidence?: number };
 type DgMessage =
   | {
       type: "Results";
@@ -126,7 +126,7 @@ export class DeepgramStt implements Stt {
   }
 
   private handle(msg: DgMessage) {
-    if (msg.type === "SpeechStarted") this.h.onSpeechStart?.();
+    if (msg.type === "SpeechStarted") this.h.onSpeechStart?.(msg.timestamp + this.offset);
     else if (msg.type === "UtteranceEnd") this.h.onUtteranceEnd?.();
     else if (msg.type === "Error") this.h.onError?.(msg.description ?? "음성 인식 오류");
     else if (msg.type === "Results") {
@@ -144,6 +144,7 @@ export class DeepgramStt implements Stt {
         word: w.punctuated_word ?? w.word,
         start: w.start + this.offset,
         end: w.end + this.offset,
+        confidence: w.confidence,
       }));
       this.h.onFinal?.({
         text,

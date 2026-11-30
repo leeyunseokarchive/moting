@@ -1,6 +1,7 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
+import { IT_RE, classifyJob, isJobCategory } from "../jobs";
 import type { Review } from "../types";
 import { clamp, sameName } from "../util";
 import { COMPANY_TALENT, type CompanyTalent } from "./company-talent";
@@ -13,10 +14,11 @@ import { SAMPLE_REVIEWS } from "./reviews";
 const ROOT = path.join(process.cwd(), "data", "moting");
 const SYNTHETIC_SOURCE = "hf-nembi-llm-job-interview"; // 가상 지원자 맥락이 질문에 박혀 있어 쓰지 않는다
 
-type RawReview = {
+export type RawReview = {
   id: string;
   company: string;
   job: string;
+  job_category?: string;
   stage: string | null;
   format: { interviewers: number | null; duration_min: number | null; mode: string | null; coding_test: boolean | null; notes: string };
   questions: string[];
@@ -88,13 +90,13 @@ function formatText({ interviewers, duration_min, mode, coding_test, notes }: Ra
     .join(", ");
 }
 
-export const datasetReviews = once<Review[]>(() =>
-  readLines<RawReview>("interview_reviews.jsonl").map((r) => {
+export function reviewFromRaw(r: RawReview): Review {
     const profile = companyProfile(r.company);
     return {
       id: `dataset_${r.id}`,
       company: profile?.company ?? r.company,
       job: r.job,
+      jobCategory: (r.job_category && isJobCategory(r.job_category) ? r.job_category : classifyJob(r.job)) ?? undefined,
       industry: profile?.industry ?? "",
       companyType: profile?.companyType ?? "기타",
       stage: r.stage ?? "",
@@ -109,8 +111,9 @@ export const datasetReviews = once<Review[]>(() =>
       status: "approved",
       isSample: false,
     };
-  }),
-);
+}
+
+export const datasetReviews = once<Review[]>(() => readLines<RawReview>("interview_reviews.jsonl").map(reviewFromRaw));
 
 export const seedReviews = once<Review[]>(() => [...SAMPLE_REVIEWS, ...datasetReviews()]);
 
@@ -136,7 +139,7 @@ const ROLE_PATTERNS: [string, RegExp][] = [
 /** 직무명 → 질문 은행 역할. 비개발 직무는 은행에 질문이 없어 빈 배열이다. */
 export function bankRoles(job: string): string[] {
   const roles = ROLE_PATTERNS.filter(([, re]) => re.test(job)).map(([role]) => role);
-  if (roles.length === 0 && /개발|엔지니어|소프트웨어|전산|\b(?:sw|it)\b/i.test(job)) roles.push("backend");
+  if (roles.length === 0 && IT_RE.test(job)) roles.push("backend");
   return roles.length ? [...roles, "cs"] : [];
 }
 

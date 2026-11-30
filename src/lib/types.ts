@@ -2,8 +2,10 @@ import { z } from "zod";
 
 /* ───────── 입력 ───────── */
 
+export const JobCategoryEnum = z.enum(["office", "sales", "it", "rnd", "production", "creative", "care"]);
+
 export const InputDocSchema = z.object({
-  kind: z.enum(["posting", "coverLetter", "resume", "guideEmail", "review"]),
+  kind: z.enum(["posting", "coverLetter", "resume", "guideEmail", "review", "material"]),
   /** 사용자가 붙여넣은 텍스트 또는 PDF에서 추출한 텍스트 */
   text: z.string().default(""),
   /** PDF 원본(base64). 서버에서 Gemini에 직접 전달 */
@@ -20,6 +22,9 @@ export const ParsedInputSchema = z.object({
     .enum(["대기업", "중견기업", "공기업", "스타트업", "외국계", "기타"])
     .default("기타"),
   stage: z.string().default("1차 면접"),
+  /** 자소서가 입력에 있는지. 없으면 자소서 검증 질문을 만들지 않는다 */
+  hasCoverLetter: z.boolean().default(false),
+  jobCategory: JobCategoryEnum.optional(),
   postingSummary: z.string().default(""),
   requirements: z.array(z.string()).default([]),
   candidateName: z.string().default(""),
@@ -46,6 +51,7 @@ export const ReviewSchema = z.object({
   id: z.string(),
   company: z.string(),
   job: z.string(),
+  jobCategory: JobCategoryEnum.optional(),
   industry: z.string().default(""),
   companyType: z.string().default("기타"),
   stage: z.string().default("1차 면접"),
@@ -156,6 +162,7 @@ export const WordTimingSchema = z.object({
   word: z.string(),
   start: z.number(), // 녹음 기준 초
   end: z.number(),
+  confidence: z.number().optional(), // STT 인식 확신도(0~1). 모르는 STT는 없다
 });
 export type WordTiming = z.infer<typeof WordTimingSchema>;
 
@@ -168,6 +175,9 @@ export const VoiceMetricsSchema = z.object({
   fillers: z.array(z.string()),
   latencySec: z.number(), // 질문 끝 → 답변 시작
   longPauses: z.number(), // 2초 이상 침묵
+  pitchStepSt: z.number().optional(), // 연속 프레임 F0 변화 중앙값(semitone)
+  rateCv: z.number().optional(), // 3초 창별 말 속도 변동계수
+  stability: z.number().optional(), // 전달 안정감 0~100
 });
 export type VoiceMetrics = z.infer<typeof VoiceMetricsSchema>;
 
@@ -196,6 +206,9 @@ export const AnswerEvalSchema = z.object({
     )
     .default([]),
   betterAnswer: z.string().default(""),
+  /** 지원자 경험과 무관한 합격자 예시 답변(STAR) */
+  modelAnswer: z.string().default(""),
+  modelPoints: z.array(z.string()).default([]),
   consistencyIssue: z.string().default(""),
 });
 export type AnswerEval = z.infer<typeof AnswerEvalSchema>;

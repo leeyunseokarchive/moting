@@ -58,18 +58,18 @@ export default function CreditsPage() {
           <ul className="space-y-2 text-[14px] text-ink-2">
             {OTHER_SOURCES.map(([label, url]) => (
               <li key={url}>
-                <a href={url} target="_blank" rel="noreferrer" className="underline">
+                <a href={url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">
                   {label}
                 </a>
               </li>
             ))}
           </ul>
           <p className="text-[14px] text-ink-2">
-            <a href="/licenses/apache-2.0.txt" className="underline">
+            <a href="/licenses/apache-2.0.txt" className="underline underline-offset-2 hover:text-ink">
               Apache License 2.0 전문
             </a>
             {", "}
-            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="underline">
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">
               CC BY 4.0 전문
             </a>
           </p>
@@ -80,10 +80,10 @@ export default function CreditsPage() {
           <ul className="space-y-2 text-[14px] text-ink-2">
             {MIT_SOURCES.map(([url, copyright]) => (
               <li key={url}>
-                <a href={url} target="_blank" rel="noreferrer" className="underline">
+                <a href={url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">
                   {url.replace("https://github.com/", "")}
                 </a>
-                <span className="block text-[13px] text-ink-3">{copyright}</span>
+                <span className="block text-[13px] text-ink-2">{copyright}</span>
               </li>
             ))}
           </ul>

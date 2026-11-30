@@ -1,13 +1,15 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useParams } from "next/navigation";
-import { Play, Pause, NotePencil, ArrowCounterClockwise } from "@phosphor-icons/react";
+import { Play, Pause, NotePencil, ArrowCounterClockwise, CaretDown } from "@phosphor-icons/react";
 import { TopBar, DemoBadge } from "@/components/ui/top-bar";
 import { Button, ButtonLink, Spinner } from "@/components/ui/button";
 import { Card, Notice } from "@/components/ui/controls";
 import { getSession, type PublicSession } from "@/client/api";
-import { locateWords } from "@/client/metrics";
+import { locateWords, stabilityLabel, stabilityParts } from "@/client/metrics";
+import { fmt0, fmt1 } from "@/client/format";
+import { useCountUp } from "@/client/useCountUp";
 import type { AnswerEval, AnswerRecord } from "@/lib/types";
 
 function formatSec(sec: number): string {
@@ -15,6 +17,23 @@ function formatSec(sec: number): string {
   const m = Math.floor(s / 60);
   const r = s % 60;
   return `${m}:${String(r).padStart(2, "0")}`;
+}
+
+/** 등장 순서. globals.css의 .stagger·.fill-x가 읽는다 */
+const order = (i: number) => ({ "--i": i }) as CSSProperties;
+
+/** 빨간 펜 동그라미가 그려지는 동안 점수가 세어 올라간다. 자리를 최종 점수 폭으로 미리 잡아 흔들림이 없다 */
+function ScoreStamp({ score }: { score: number }) {
+  const shown = useCountUp(score);
+  return (
+    <span className="grid font-pen text-[42px] leading-none text-pen-ink">
+      <span className="invisible col-start-1 row-start-1">{score}점</span>
+      <span aria-hidden className="tabular col-start-1 row-start-1 text-center">
+        {shown}점
+      </span>
+      <span className="sr-only">총점 {score}점</span>
+    </span>
+  );
 }
 
 /** 답변 텍스트 안에 면접관의 빨간 펜 밑줄·동그라미 표시를 입힌다 */
@@ -175,6 +194,8 @@ function ReportInner() {
   }
 
   const { report, parsed: docs, profile, answers, transcript } = session;
+  const stabilities = answers.flatMap((a) => (a.voice?.stability === undefined ? [] : [a.voice.stability]));
+  const avgStability = stabilities.length ? Math.round(stabilities.reduce((x, y) => x + y, 0) / stabilities.length) : undefined;
   const totalSec = Math.max(
     60,
     answers.at(-1)?.endSec ?? (transcript.at(-1)?.at ? transcript.at(-1)!.at / 1000 : 180),
@@ -182,7 +203,7 @@ function ReportInner() {
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <TopBar center={<span className="text-[14px] font-medium text-ink-2">3 / 3 · 면접 결과 보고서</span>}>
+      <TopBar center={<span className="text-[14px] font-medium text-ink-2">면접 결과 보고서</span>}>
         <DemoBadge show={session.demo} />
         <ButtonLink href={`/reviews/new?sessionId=${id}&company=${encodeURIComponent(docs.company)}&job=${encodeURIComponent(docs.job)}`} variant="secondary" className="max-md:hidden">
           <NotePencil size={16} />
@@ -207,16 +228,21 @@ function ReportInner() {
         />
       )}
 
-      <main id="main" className="mx-auto max-w-4xl space-y-8 px-4 py-10 sm:px-6 sm:py-14">
+      <main id="main" className="stagger mx-auto max-w-4xl space-y-8 px-4 py-10 sm:px-6 sm:py-14">
         {/* 면접관 채점표 종이 헤더 */}
-        <section className="relative overflow-hidden rounded-[var(--radius-lg)] border border-hairline/80 bg-paper p-7 shadow-[var(--shadow-paper)] sm:p-10">
+        <section style={order(0)} className="relative overflow-hidden rounded-[var(--radius-lg)] border border-hairline/80 bg-paper p-7 shadow-[var(--shadow-paper)] sm:p-10">
           <div className="flex flex-col gap-6 border-b border-hairline pb-7 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0 flex-1 space-y-2">
-              <p className="text-[13px] font-medium text-ink-3">
+              <p className="text-[13px] font-medium text-ink-2">
                 면접 결과 평가표 · {docs.company} / {docs.job} ({docs.stage})
               </p>
               <h1 className="text-[28px] sm:text-[34px]">{report.headline}</h1>
               <p className="text-[15px] text-ink-2">{session.match.summary}</p>
+              {avgStability !== undefined && (
+                <p className="text-[13px] text-ink-2 tabular">
+                  평균 전달 안정감 {avgStability} · {stabilityLabel(avgStability)}
+                </p>
+              )}
             </div>
 
             {/* 빨간 펜 동그라미 총점 도장. 판정 문구가 길어도 동그라미 밖 아래에 적는다 */}
@@ -241,9 +267,11 @@ function ReportInner() {
                     className="pen-stroke"
                   />
                 </svg>
-                <span className="font-pen text-[42px] leading-none text-pen">{report.overallScore}점</span>
+                <ScoreStamp score={report.overallScore} />
               </div>
-              <span className="mt-2 text-center font-pen text-[21px] leading-tight text-pen">{report.verdict}</span>
+              <span className="fade mt-2 text-center font-pen text-[21px] leading-tight text-pen-ink [animation-delay:650ms]">
+                {report.verdict}
+              </span>
             </div>
           </div>
 
@@ -261,11 +289,11 @@ function ReportInner() {
               </ul>
             </div>
             <div>
-              <h2 className="text-[16px] font-semibold text-pen">실전 전 반드시 보완할 점</h2>
+              <h2 className="text-[16px] font-semibold text-pen-ink">실전 전 반드시 보완할 점</h2>
               <ul className="mt-2.5 space-y-2 text-[15px] text-ink">
                 {report.improvements.map((s, i) => (
                   <li key={i} className="flex gap-2">
-                    <span className="text-pen">•</span>
+                    <span className="text-pen-ink">•</span>
                     <span>{s}</span>
                   </li>
                 ))}
@@ -283,9 +311,9 @@ function ReportInner() {
                   return (
                     <div key={i} className="rounded-[var(--radius-md)] bg-paper-2 p-3.5">
                       <p className="text-[13px] font-semibold text-ink">
-                        {iv?.name ?? "면접관"} <span className="font-normal text-ink-3">· {iv?.role}</span>
+                        {iv?.name ?? "면접관"} <span className="font-normal text-ink-2">· {iv?.role}</span>
                       </p>
-                      <p className="mt-1 font-pen text-[21px] leading-snug text-pen">{n.note}</p>
+                      <p className="mt-1 font-pen text-[21px] leading-snug text-pen-ink">{n.note}</p>
                     </div>
                   );
                 })}
@@ -296,13 +324,14 @@ function ReportInner() {
 
         {/* 면접 타임라인 (질문·답변·끼어들기) */}
         {answers.length > 0 && (
-          <Card className="space-y-4">
-            <div className="flex items-baseline justify-between">
+          <Card style={order(1)} className="space-y-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <h2 className="text-[20px]">면접 흐름 타임라인</h2>
-              <span className="text-[13px] text-ink-3">구간을 누르면 해당 시점의 녹음을 재생합니다</span>
+              <span className="text-[13px] text-ink-2">구간을 누르면 해당 시점의 녹음을 재생합니다</span>
             </div>
 
-            <div className="relative h-10 w-full overflow-hidden rounded-[var(--radius-sm)] bg-canvas">
+            {/* 구간은 시간 순서대로 왼쪽부터 나타난다 */}
+            <div className="stagger relative h-10 w-full overflow-hidden rounded-[var(--radius-sm)] bg-canvas">
               {answers.map((a, idx) => {
                 const left = Math.min(96, Math.max(0, (a.startSec / totalSec) * 100));
                 const width = Math.max(4, ((a.endSec - a.startSec) / totalSec) * 100);
@@ -311,8 +340,8 @@ function ReportInner() {
                     key={a.id}
                     type="button"
                     onClick={() => toggleAnswerPlay(a)}
-                    style={{ left: `${left}%`, width: `${width}%` }}
-                    className={`absolute top-1.5 bottom-1.5 cursor-pointer rounded px-1.5 text-left text-[11px] font-medium text-white transition-opacity hover:opacity-90 ${
+                    style={{ left: `${left}%`, width: `${width}%`, ...order(Math.min(idx, 8) + 3) }}
+                    className={`absolute top-1.5 bottom-1.5 cursor-pointer rounded px-1.5 text-left text-[11px] font-medium text-white transition-opacity hover:opacity-90 focus-visible:outline-white focus-visible:outline-offset-[-3px] ${
                       a.interrupted ? "bg-pen" : "bg-accent"
                     }`}
                     title={`질문 ${idx + 1}: ${formatSec(a.startSec)} ~ ${formatSec(a.endSec)}`}
@@ -336,7 +365,7 @@ function ReportInner() {
 
         {/* 회사 평가 기준 적합도 */}
         {report.companyFit.length > 0 && (
-          <Card className="space-y-4">
+          <Card style={order(2)} className="space-y-4">
             <h2 className="text-[20px]">{docs.company} 평가 기준별 채점</h2>
             <div className="divide-y divide-hairline/60">
               {report.companyFit.map((c, i) => (
@@ -345,16 +374,14 @@ function ReportInner() {
                     <p className="text-[16px] font-semibold text-ink">{c.point}</p>
                     <p className="text-[14px] text-ink-2">{c.comment}</p>
                   </div>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1" role="img" aria-label={`${c.rating}점 / 5점`}>
+                    {/* 채운 칸은 왼쪽부터 차례로 찬다 */}
                     {[1, 2, 3, 4, 5].map((n) => (
-                      <span
-                        key={n}
-                        className={`inline-block h-2.5 w-5 rounded-xs ${
-                          n <= c.rating ? "bg-ink" : "bg-fill"
-                        }`}
-                      />
+                      <span key={n} className="inline-block h-2.5 w-5 overflow-hidden rounded-xs bg-fill">
+                        {n <= c.rating && <span className="fill-x block size-full bg-ink" style={order(n + 4)} />}
+                      </span>
                     ))}
-                    <span className="ml-2 tabular text-[14px] font-semibold text-ink">{c.rating} / 5</span>
+                    <span aria-hidden className="ml-2 tabular text-[14px] font-semibold text-ink">{c.rating} / 5</span>
                   </div>
                 </div>
               ))}
@@ -363,7 +390,7 @@ function ReportInner() {
         )}
 
         {/* 질문별 다시 보면서 듣는 첨삭 카드 */}
-        <section className="space-y-5">
+        <section style={order(3)} className="space-y-5">
           <div>
             <h2 className="text-[22px]">질문별 답변 다시 듣기 · 빨간 펜 첨삭</h2>
             <p className="mt-1 text-[14px] text-ink-2">
@@ -387,12 +414,12 @@ function ReportInner() {
                 <Card key={a.id} className="space-y-5 border border-hairline/70 bg-paper">
                   <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline/60 pb-4">
                     <div className="space-y-1">
-                      <span className="text-[13px] font-medium text-ink-3">
+                      <span className="text-[13px] font-medium text-ink-2">
                         질문 {idx + 1} · {iv?.name} ({iv?.role})
                       </span>
                       <h3 className="text-[18px] leading-snug text-ink">{a.question}</h3>
                       {credit?.url && (
-                        <a href={credit.url} target="_blank" rel="noreferrer" className="text-[12px] text-ink-3 underline">
+                        <a href={credit.url} target="_blank" rel="noreferrer" className="text-[12px] text-ink-2 underline underline-offset-2">
                           질문 출처 ({credit.license})
                         </a>
                       )}
@@ -400,7 +427,7 @@ function ReportInner() {
 
                     <div className="flex items-center gap-2">
                       {a.eval && (
-                        <span className="font-pen text-[26px] text-pen">
+                        <span className="tabular font-pen text-[26px] text-pen-ink">
                           {a.eval.score} / 5점
                         </span>
                       )}
@@ -419,7 +446,7 @@ function ReportInner() {
 
                   {/* 내 답변 + 인라인 빨간 펜 표시 */}
                   <div className="rounded-[var(--radius-md)] bg-white p-4 shadow-2xs">
-                    <p className="text-[12px] font-medium text-ink-3">내 답변 (단어를 누르면 그 시점부터 재생)</p>
+                    <p className="text-[12px] font-medium text-ink-2">내 답변 (단어를 누르면 그 시점부터 재생)</p>
                     <p className="mt-1.5 text-[16px] leading-relaxed text-ink">
                       {renderMarkedAnswer(a, (sec) => seekTo(sec, a.id))}
                     </p>
@@ -431,7 +458,7 @@ function ReportInner() {
                           <p
                             key={mi}
                             className={`flex items-baseline gap-2 text-[14px] ${
-                              m.type === "good" ? "text-positive" : "text-pen"
+                              m.type === "good" ? "text-positive" : "text-pen-ink"
                             }`}
                           >
                             <span className="font-pen text-[19px]">
@@ -448,7 +475,7 @@ function ReportInner() {
 
                   {/* 자소서·이력서 대조 불일치 경고 */}
                   {a.eval?.consistencyIssue && (
-                    <div className="rounded-[var(--radius-sm)] bg-pen-soft px-4 py-3 text-[14px] text-pen">
+                    <div className="rounded-[var(--radius-sm)] bg-pen-soft px-4 py-3 text-[14px] text-pen-ink">
                       <strong className="font-semibold">서류·답변 대조 주의: </strong>
                       {a.eval.consistencyIssue}
                     </div>
@@ -462,13 +489,13 @@ function ReportInner() {
                           답변 시간 {Math.round(a.voice.durationSec)}초
                         </span>
                         <span className="rounded-full bg-canvas px-3 py-1 tabular">
-                          말 빠르기 {a.voice.syllablesPerMin}음절/분
+                          말 빠르기 {fmt0(a.voice.syllablesPerMin)}음절/분
                         </span>
                         <span className="rounded-full bg-canvas px-3 py-1 tabular">
-                          음량 변화 ±{a.voice.dbStdev}dB
+                          음량 변화 ±{fmt1(a.voice.dbStdev)}dB
                         </span>
                         <span className="rounded-full bg-canvas px-3 py-1 tabular">
-                          첫마디까지 {a.voice.latencySec}초
+                          첫마디까지 {fmt1(a.voice.latencySec)}초
                         </span>
                         <span className="rounded-full bg-canvas px-3 py-1 tabular">
                           습관어(음·어·그) {a.voice.fillerCount}회
@@ -486,19 +513,65 @@ function ReportInner() {
                           시선 이탈 {Math.round(a.face.gazeAwayRatio * 100)}%
                         </span>
                         <span className="rounded-full bg-canvas px-3 py-1 tabular">
-                          눈 깜빡임 {a.face.blinkPerMin}회/분
+                          눈 깜빡임 {fmt0(a.face.blinkPerMin)}회/분
                         </span>
                       </>
                     )}
                   </div>
 
-                  {/* 면접관이 권장하는 다듬은 답변 예시 */}
-                  {a.eval?.betterAnswer && (
-                    <div className="rounded-[var(--radius-md)] bg-accent-soft/60 p-4">
-                      <p className="text-[13px] font-semibold text-accent">이렇게 답했다면 더 설득력 있었습니다</p>
-                      <p className="mt-1 text-[15px] leading-relaxed text-ink">{a.eval.betterAnswer}</p>
-                    </div>
+                  {a.voice?.stability !== undefined && (
+                    <details className="text-[13px] text-ink-2">
+                      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full bg-canvas px-3 py-1 tabular transition-colors hover:bg-fill [&::-webkit-details-marker]:hidden">
+                        전달 안정감 {a.voice.stability} · {stabilityLabel(a.voice.stability)}
+                        <CaretDown aria-hidden size={12} weight="bold" className="caret" />
+                      </summary>
+                      <ul className="mt-2 space-y-1.5">
+                        {stabilityParts({
+                          pitchStepSt: a.voice.pitchStepSt,
+                          rateCv: a.voice.rateCv,
+                          fillersPerMin: a.voice.fillerCount / Math.max(0.05, a.voice.durationSec / 60),
+                          dbStdev: a.voice.dbStdev,
+                        }).map((p, pi) => (
+                          <li key={p.label} className="flex items-center gap-3">
+                            <span className="w-28 shrink-0">{p.label}</span>
+                            <span className="h-2 flex-1 overflow-hidden rounded-full bg-canvas">
+                              {/* 펼칠 때마다 막대가 다시 찬다(닫힌 동안 상자가 없어 애니메이션이 처음부터 돈다) */}
+                              <span className="block h-full" style={{ width: `${Math.round(p.value * 100)}%` }}>
+                                <span className="fill-x block size-full rounded-full bg-accent" style={order(pi)} />
+                              </span>
+                            </span>
+                            <span className="w-8 text-right tabular">{fmt0(p.value * 100)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
                   )}
+
+                  {/* 내 답변 다듬기 + 합격자 모범 답안(모바일은 위아래, md 이상 나란히) */}
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {/* 모범 답안이 없던 예전 세션은 한 칸을 가득 쓴다 */}
+                    <div className={`rounded-[var(--radius-md)] bg-accent-soft/60 p-4 ${a.eval?.modelAnswer ? "" : "md:col-span-2"}`}>
+                      <p className="text-[13px] font-semibold text-accent-press">내 답변 다듬기</p>
+                      <p className="mt-1 text-[15px] leading-relaxed text-ink">
+                        {a.eval?.betterAnswer || "답변이 짧아 다듬을 내용이 없었어요"}
+                      </p>
+                    </div>
+                    {a.eval?.modelAnswer && (
+                      <div className="rounded-[var(--radius-md)] bg-canvas p-4">
+                        <p className="text-[13px] font-semibold text-ink-2">모범 답안</p>
+                        <p className="mt-1 text-[15px] leading-relaxed text-ink">{a.eval.modelAnswer}</p>
+                        {a.eval.modelPoints.length > 0 && (
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            {a.eval.modelPoints.map((pt) => (
+                              <span key={pt} className="rounded-full bg-paper px-3 py-1 text-[12px] text-ink-2">
+                                {pt}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </Card>
               );
             })
@@ -506,7 +579,7 @@ function ReportInner() {
         </section>
 
         {/* 실제 면접 후기 환류 유도 */}
-        <Card className="flex flex-wrap items-center justify-between gap-4 bg-white">
+        <Card style={order(4)} className="flex flex-wrap items-center justify-between gap-4 bg-white">
           <div className="space-y-1">
             <h2 className="text-[19px]">실제 면접에 다녀오셨나요?</h2>
             <p className="text-[14px] text-ink-2">

@@ -125,7 +125,7 @@ export function Captions({
       <div ref={flow} key={shown.question} className="caption-flow">
         <div
           className={`text-[17px] font-medium leading-normal transition-opacity duration-300 sm:text-[19px] ${
-            words.length ? "opacity-60" : ""
+            words.length ? "opacity-70" : ""
           }`}
         >
           {captionLines(shown.question).map((line, i) => {

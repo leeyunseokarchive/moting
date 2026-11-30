@@ -107,7 +107,7 @@ export function ApiStatusButton() {
           <div className="flex items-center justify-between border-b border-hairline/60 pb-2.5">
             <div>
               <p className="text-[14px] font-semibold text-ink">팀 공유 API 잔여 한도</p>
-              <p className="text-[12px] text-ink-3">
+              <p className="text-[12px] text-ink-2">
                 시연 가능 약 <strong className="text-ink">{data?.quotas?.estimatedRunsLeft ?? 24}회</strong> 남음 (8분 기준)
               </p>
             </div>
@@ -190,13 +190,13 @@ export function ApiStatusButton() {
                     style={{ width: `${data.quotas.gemini.percentLeft}%` }}
                   />
                 </div>
-                <p className="text-[11px] text-ink-3">
+                <p className="text-[11px] text-ink-2">
                   누적 호출: LLM {data.usage?.llmCalls ?? 0}회 · TTS {data.usage?.ttsCalls ?? 0}회 · 아바타 {data.usage?.simliTokens ?? 0}회
                 </p>
               </div>
             </div>
           ) : (
-            <p className="py-4 text-center text-[13px] text-ink-3">API 상태를 불러오는 중...</p>
+            <p className="py-4 text-center text-[13px] text-ink-2">API 상태를 불러오는 중...</p>
           )}
         </div>
       )}

@@ -38,7 +38,7 @@ export async function POST(req: Request, { params }: Ctx) {
     try {
       const raw = await generateJSON(DirectorActionSchema, {
         model: env.models.fast,
-        system: directorSystem(s.profile),
+        system: directorSystem(s.profile, s.parsed.coverLetterClaims.length > 0),
         thinking: "low",
         timeoutMs: 8000,
         useSchema: false,

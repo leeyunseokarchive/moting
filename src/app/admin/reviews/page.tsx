@@ -80,6 +80,8 @@ export default function AdminReviewsPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="관리자 비밀번호"
+                aria-label="관리자 비밀번호"
+                autoComplete="current-password"
                 className="field"
               />
               <Button type="submit" loading={loading} className="w-full">
@@ -127,7 +129,7 @@ export default function AdminReviewsPage() {
                         <h2 className="text-[19px]">
                           {r.company} — {r.job}
                         </h2>
-                        <p className="text-[13px] text-ink-3">
+                        <p className="tabular text-[13px] text-ink-2">
                           면접관 {r.interviewerCount}명 · 압박 {r.pressure}/5 · 수집일 {r.collectedAt} ({r.source})
                         </p>
                       </div>

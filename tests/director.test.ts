@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { directorSystem, directorUserPrompt, fallbackAction, nextPlanned, normalizeAction } from "../src/lib/pipeline/director";
+import { ACK_LINES, HANDOFF_LINE, directorSystem, directorUserPrompt, fallbackAction, nextPlanned, normalizeAction } from "../src/lib/pipeline/director";
 import { nextSpeaker } from "../src/lib/interviewers";
 import { EnvironmentProfileSchema, type QuestionPlanItem, type TranscriptEntry } from "../src/lib/types";
 
@@ -191,6 +191,21 @@ describe("fallbackAction", () => {
   });
 });
 
+describe("무응답 뒤 규칙 기반 진행", () => {
+  it("직전 질문에 답이 없으면 이전 답변에 받음말·꼬리질문을 하지 않는다", () => {
+    const plan3: QuestionPlanItem[] = [...plan, { id: "q_c", interviewerId: "iv1", question: "협업 경험을 말해 주세요.", intent: "", source: "general" }];
+    const a = fallbackAction({ phase: "next", elapsedSec: 120 }, profile, plan3, [
+      { speaker: "iv1", text: "프로젝트 역할을 설명해 주세요.", at: 0, kind: "question", planId: "q_a" },
+      { speaker: "candidate", text: "열심히 했습니다.", at: 1, kind: "answer" },
+      { speaker: "iv2", text: "지원 동기는?", at: 2, kind: "question", planId: "q_b" },
+      { speaker: "iv2", text: "천천히 생각하시고 편하게 말씀해 주세요.", at: 3, kind: "reaction" },
+    ]);
+    expect(a.kind).toBe("question");
+    expect(a.planId).toBe("q_c");
+    expect([...ACK_LINES.soft, ...ACK_LINES.dry].some((l) => a.say.startsWith(l))).toBe(false);
+  });
+});
+
 describe("마무리와 끝인사", () => {
   const asked = (text: string): TranscriptEntry[] => [
     { speaker: "iv1", text: "마지막으로 하고 싶은 말씀이나 궁금한 점이 있으시면 말씀해 주세요.", at: 0, kind: "closing" },
@@ -254,6 +269,11 @@ describe("directorUserPrompt", () => {
     expect(directorSystem(profile)).toContain("음성 인식");
   });
 
+  it("자소서가 없으면 자소서 대조 규칙을 뺀다", () => {
+    expect(directorSystem(profile)).toContain("자소서 내용과 답변이 다르면");
+    expect(directorSystem(profile, false)).not.toContain("자소서 내용과 답변이 다르면");
+  });
+
   it("자소서를 그대로 말했으면 준비한 글 밖을 묻게 한다", () => {
     expect(directorUserPrompt(next, profile, plan, t, [], { recited: true })).toContain("준비한 글 밖");
     expect(directorUserPrompt(next, profile, plan, t, [], { recited: false })).not.toContain("준비한 글 밖");
@@ -276,5 +296,36 @@ describe("directorUserPrompt", () => {
     expect(p).toContain("채용 담당자");
     expect(p).toContain("수고하셨습니다");
     expect(directorUserPrompt({ phase: "closing", elapsedSec: 1100 }, profile, plan, t, [])).toContain("궁금한 점");
+  });
+});
+
+describe("면접관 받음말", () => {
+  const answered: TranscriptEntry[] = [
+    { speaker: "iv1", text: "프로젝트 역할을 설명해 주세요.", at: 0, kind: "question", planId: "q_a" },
+    { speaker: "candidate", text: "백엔드 API를 맡아 응답 시간을 1.2초에서 0.4초로 줄였고, 캐시 계층을 직접 설계했습니다. 측정은 부하 테스트로 했습니다.", at: 1, kind: "answer" },
+  ];
+
+  it("진행자에게 짧은 받음말로 시작하고 80자 안팎으로 말하게 한다", () => {
+    const sys = directorSystem(profile);
+    expect(sys).toContain("짧은 받음말");
+    expect(sys).toContain("80자");
+  });
+
+  it("규칙 기반 진행도 받음말로 시작하고, 발화자가 바뀌면 넘겨받는 말을 붙인다", () => {
+    const a = fallbackAction({ phase: "next", elapsedSec: 60 }, profile, plan, answered);
+    expect(a.speakerId).toBe("iv2");
+    expect(ACK_LINES.soft.some((l) => a.say.startsWith(l))).toBe(true);
+    expect(a.say).toContain(HANDOFF_LINE);
+    expect(a.say.endsWith("지원 동기는?")).toBe(true);
+  });
+
+  it("압박이 높으면 건조한 받음말로 시작한다", () => {
+    const strict = EnvironmentProfileSchema.parse({
+      ...profile,
+      pressure: 5,
+      interviewers: profile.interviewers.map((i) => ({ ...i, pressure: 5 })),
+    });
+    const a = fallbackAction({ phase: "next", elapsedSec: 60 }, strict, plan, answered);
+    expect(ACK_LINES.dry.some((l) => a.say.startsWith(l))).toBe(true);
   });
 });

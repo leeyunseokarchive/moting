@@ -15,6 +15,7 @@ import {
   ClosedCaptioning,
   PaperPlaneRight,
   Check,
+  ArrowCounterClockwise,
 } from "@phosphor-icons/react";
 import { TopBar, DemoBadge } from "@/components/ui/top-bar";
 import { ApiStatusButton } from "@/components/ui/api-status";
@@ -68,15 +69,35 @@ const MOTION_CAPTION: Record<WaitMotion, string | null> = {
 // 답변이 곧 끝난다고 알리기 시작하는 시점(끝나기 전 남은 시간)
 const ENDING_WARN_MS = 2500;
 
-function statusText(phase: EnginePhase, answering: boolean, ending: boolean): string {
-  switch (phase) {
+type Reaction = EngineView["reaction"];
+
+const REACTION_CHIP: Record<"reask" | "repeat", string> = {
+  reask: "다시 여쭙는 중",
+  repeat: "질문을 다시 하는 중",
+};
+
+function statusText(s: {
+  phase: EnginePhase;
+  answering: boolean;
+  ending: boolean;
+  voiced: boolean;
+  reaction: Reaction;
+  muted: boolean;
+  hasAnswer: boolean;
+}): string {
+  switch (s.phase) {
     case "speaking":
+      // 소리가 나기 전에는 아직 답변을 정리하는 중이다(이어 말하면 답변이 다시 열린다)
+      if (!s.voiced) return s.hasAnswer ? "면접관이 답변을 정리하고 있습니다" : "면접관이 준비하고 있습니다";
+      if (s.reaction === "reask") return "면접관이 다시 말씀해 달라고 합니다";
+      if (s.reaction === "repeat") return "면접관이 질문을 다시 들려 드립니다";
       return "면접관이 말하고 있습니다";
     case "listening":
-      if (ending) return "말씀이 없으면 곧 답변을 마칩니다. 이어서 말하면 계속 듣습니다";
-      return answering ? "답변을 듣고 있습니다" : "답변을 시작해 주세요";
+      if (s.muted) return "마이크가 꺼져 있습니다. 켜야 답변이 들립니다";
+      if (s.ending) return "말씀이 없으면 곧 답변을 마칩니다. 이어서 말하면 계속 듣습니다";
+      return s.answering ? "답변을 듣고 있습니다" : "답변을 시작해 주세요";
     case "thinking":
-      return "면접관이 답변을 정리하고 있습니다";
+      return s.hasAnswer ? "면접관이 답변을 정리하고 있습니다" : "면접관이 준비하고 있습니다";
     case "paused":
       return "면접이 일시정지되었습니다";
     case "finishing":
@@ -128,6 +149,11 @@ function InterviewInner() {
     setAsker({ question, recent: recentSpeaker, id: question !== asker.question ? recentSpeaker : asker.id });
   }
 
+  // 면접관 소리가 실제로 났는지(엔진이 소리가 날 때 voicedAt을 채운다).
+  // 소리 전에는 지원자가 이어 말할 수 있어 답변을 아직 끝난 것으로 보이지 않는다
+  const voiced = view?.phase === "speaking" && view.voicedAt !== null;
+  const reaction: Reaction = voiced ? (view?.reaction ?? null) : null;
+
   // 침묵으로 답변이 끝나기 직전에만 알린다. 말을 이으면 endAt이 바뀌어 저절로 꺼진다
   const endAt = view?.endAt ?? null;
   const [endingFor, setEndingFor] = useState<number | null>(null);
@@ -136,7 +162,7 @@ function InterviewInner() {
     const timer = setTimeout(() => setEndingFor(endAt), Math.max(0, endAt - performance.now() - ENDING_WARN_MS));
     return () => clearTimeout(timer);
   }, [endAt]);
-  const [showCaptions, setShowCaptions] = useState<boolean>(true);
+  const [showCaptions, setShowCaptions] = useState<boolean>(false);
   const [confirmExit, setConfirmExit] = useState<boolean>(false);
   const [liveAvatars, setLiveAvatars] = useState<Record<string, boolean>>({});
   const [manualText, setManualText] = useState<string>("");
@@ -148,6 +174,7 @@ function InterviewInner() {
   const avatarsRef = useRef<AvatarManager | null>(null);
   const selfVideoRef = useRef<HTMLVideoElement | null>(null);
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
+  const levelRef = useRef<HTMLSpanElement | null>(null);
   const audioRefs = useRef<Record<string, HTMLAudioElement | null>>({});
 
   // 세션 로드
@@ -223,6 +250,22 @@ function InterviewInner() {
     };
   }, []);
 
+  // 듣는 중 표시가 목소리 크기를 따라가게 한다. 화면 전체를 다시 그리지 않게 점의 CSS 변수만 바꾼다
+  useEffect(() => {
+    const mic = micRef.current;
+    if (stage !== "room" || !mic) return;
+    let last = 0;
+    const off = mic.onFrame((f) => {
+      const now = performance.now();
+      if (now - last < 60) return;
+      last = now;
+      levelRef.current?.style.setProperty("--level", String(Math.min(1, Math.max(0, (f.db + 60) / 40))));
+    });
+    return () => {
+      off();
+    };
+  }, [stage]);
+
   // 면접장 화면 전환 시 self-video 연결 및 엔진 시작
   useEffect(() => {
     if (stage !== "room" || !session || engineRef.current) return;
@@ -263,7 +306,7 @@ function InterviewInner() {
       const stt = await createStt(mic, {
         onInterim: (t, startSec) => engineRef.current?.onInterim(t, startSec),
         onFinal: (seg) => engineRef.current?.onFinal(seg),
-        onSpeechStart: () => engineRef.current?.onSpeechStart(),
+        onSpeechStart: (atSec) => engineRef.current?.onSpeechStart(atSec),
         onUtteranceEnd: () => engineRef.current?.onUtteranceEnd(),
         onError: (msg) => setError(msg),
       }, glossary(session.parsed));
@@ -458,6 +501,10 @@ function InterviewInner() {
   const answering = phase === "listening" && (Boolean(view?.answering) || Boolean(view?.interim));
   const typingOpen = typing && phase === "listening";
   const ending = answering && endAt !== null && endingFor === endAt;
+  const hasAnswer = Boolean(view?.answer?.trim());
+  // 생각 중이거나 다음 말소리가 나기 전: 이어서 말하면 같은 답변으로 계속 듣는다
+  const deciding = phase === "thinking" || (phase === "speaking" && !voiced);
+  const status = statusText({ phase, answering, ending, voiced, reaction, muted: micMuted, hasAnswer });
   // 상태 바, 제어 바, 자막을 뺀 높이 안에서 창을 키운다
   const tile = "clamp(300px, calc(100dvh - 356px), 560px)";
   const stageWidth = `calc(${tile} * ${panel.length} + ${(panel.length - 1) * 20}px)`;
@@ -488,8 +535,8 @@ function InterviewInner() {
             onClick={() => setShowCaptions((v) => !v)}
             aria-pressed={showCaptions}
             aria-label="자막"
-            className={`inline-flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] font-medium transition-colors ${
-              showCaptions ? "bg-accent-soft text-accent" : "bg-fill text-ink-2"
+            className={`inline-flex h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] font-medium transition-[background-color,color,transform] active:scale-[0.97] sm:h-9 ${
+              showCaptions ? "bg-accent-soft text-accent-press" : "bg-fill text-ink-2 hover:bg-fill-press hover:text-ink"
             }`}
             title="질문·답변 자막 표시 전환"
           >
@@ -502,7 +549,11 @@ function InterviewInner() {
 
       {/* 면접실 공간 */}
       <main id="main" className="relative mx-auto flex w-full max-w-[1680px] flex-1 flex-col justify-center gap-5 px-4 py-4 sm:px-6">
-        {view?.notice && <Notice>{view.notice}</Notice>}
+        {view?.notice && (
+          <div className="rise">
+            <Notice>{view.notice}</Notice>
+          </div>
+        )}
 
         {/* 면접관 패널 책상 너머 배치 */}
         <div
@@ -513,6 +564,7 @@ function InterviewInner() {
         >
           {panel.map((iv) => {
             const isSpeaking = activeSpeaker === iv.id;
+            const isVoiced = isSpeaking && voiced;
             const motion = view?.motions[iv.id] ?? "still";
             const caption = !isSpeaking ? MOTION_CAPTION[motion] : null;
             const avatarLive = liveAvatars[iv.id] ?? false;
@@ -522,8 +574,9 @@ function InterviewInner() {
                 key={iv.id}
                 role="group"
                 tabIndex={0}
-                aria-label={`${iv.name}, ${iv.role}${iv.isLead ? ", 주 진행" : ""}${isSpeaking ? ", 말하는 중" : ""}`}
+                aria-label={`${iv.name}, ${iv.role}${iv.isLead ? ", 주 진행" : ""}${isVoiced ? ", 말하는 중" : ""}`}
                 data-focus={activeSpeaker ? (isSpeaking ? "on" : "off") : undefined}
+                data-voice={isVoiced ? "on" : undefined}
                 className="tile group relative isolate rounded-[var(--radius-lg)]"
               >
                 <div className="tile-face overflow-hidden rounded-[var(--radius-lg)] bg-white">
@@ -556,6 +609,20 @@ function InterviewInner() {
                         {caption}
                       </span>
                     )}
+
+                    {/* 재질문·질문 다시: 새 질문이 아니라 같은 질문을 다시 기다린다는 표시. 경고색 없이 조용히 */}
+                    {isVoiced && reaction && (
+                      <span
+                        key={reaction}
+                        className="pop absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-[12px] font-medium text-ink shadow-[var(--shadow-card)] backdrop-blur-md"
+                        style={{ transformOrigin: "top left" }}
+                      >
+                        <ArrowCounterClockwise size={13} weight="bold" className="text-accent" aria-hidden />
+                        {REACTION_CHIP[reaction]}
+                      </span>
+                    )}
+
+                    <span className="tile-floor" aria-hidden />
                   </div>
                 </div>
 
@@ -576,27 +643,28 @@ function InterviewInner() {
           })}
         </div>
 
-        {/* 자막 */}
-        {showCaptions && (
-          // 오른쪽 면접관 아래 자막은 내 카메라 화면에 가리지 않게 그만큼 안쪽에 둔다
-          <div
-            className={`mx-auto flex w-full ${captionAlign === "end" && cameraOn ? "sm:pr-40" : ""}`}
-            style={{ maxWidth: stageWidth }}
-          >
-            <Captions
-              question={question}
-              answer={[view?.answer, view?.interim].filter(Boolean).join(" ")}
-              speaking={phase === "speaking" && view?.speakerId === asker.id}
-              speakerName={askerInfo?.name}
-              speakerRole={askerInfo?.role}
-              align={captionAlign}
-            />
-          </div>
-        )}
+        {/* 자막: 꺼도 자리는 남겨 두고(넓은 화면) 글자만 나타나고 사라진다.
+            오른쪽 면접관 아래 자막은 내 카메라 화면에 가리지 않게 그만큼 안쪽에 둔다 */}
+        <div
+          data-on={showCaptions}
+          aria-hidden={!showCaptions}
+          inert={!showCaptions}
+          className={`caption-band mx-auto flex w-full ${captionAlign === "end" && cameraOn ? "sm:pr-40" : ""}`}
+          style={{ maxWidth: stageWidth }}
+        >
+          <Captions
+            question={question}
+            answer={[view?.answer, view?.interim].filter(Boolean).join(" ")}
+            speaking={voiced && view?.speakerId === asker.id}
+            speakerName={askerInfo?.name}
+            speakerRole={askerInfo?.role}
+            align={captionAlign}
+          />
+        </div>
 
         {/* 우측 하단 내 카메라 작은 화면 (#self-video: FaceTracker가 참조) */}
         <div
-          className={`fixed bottom-20 right-5 z-30 overflow-hidden rounded-[var(--radius-md)] border border-white/40 bg-ink shadow-[var(--shadow-float)] ${
+          className={`fixed bottom-32 right-5 z-30 sm:bottom-20 overflow-hidden rounded-[var(--radius-md)] border border-white/40 bg-ink shadow-[var(--shadow-float)] ${
             cameraOn ? "h-28 w-36" : "sr-only"
           }`}
         >
@@ -611,13 +679,14 @@ function InterviewInner() {
         </div>
       </main>
 
-      {/* 하단 제어 바 */}
-      <footer className="relative border-t border-black/[0.06] bg-white/85 px-4 py-3 backdrop-blur-xl sm:px-6">
+      {/* 하단 제어 바: 좁은 화면에서 면접관 창이 세로로 쌓여도 상태와 버튼이 늘 보이게 붙여 둔다 */}
+      <footer className="sticky bottom-0 z-30 border-t border-black/[0.06] bg-white/85 px-4 py-3 backdrop-blur-xl sm:px-6">
         {/* 침묵이 이어져 답변이 곧 끝날 때 남은 시간을 선으로 보여 준다 */}
         {ending && <span key={endAt} className="turn-ending" style={{ animationDuration: `${ENDING_WARN_MS}ms` }} aria-hidden />}
-        <div className="mx-auto flex max-w-[1632px] items-center justify-between gap-3">
+        {/* 좁은 화면은 버튼이 한 줄을 다 쓰므로 상태 문구를 위 줄에 따로 둔다 */}
+        <div className="mx-auto flex max-w-[1632px] flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:flex-nowrap">
           {typingOpen ? (
-            <div className="fade flex min-w-0 flex-1 items-center gap-2">
+            <div className="fade flex min-w-0 flex-1 basis-full items-center gap-2 sm:basis-auto">
               <input
                 type="text"
                 autoFocus
@@ -641,17 +710,39 @@ function InterviewInner() {
               )}
             </div>
           ) : (
-            <div aria-live="polite" className="flex min-w-0 flex-1 items-center gap-2.5 text-[14px] text-ink-2">
-              <span
-                className={`size-2.5 shrink-0 rounded-full transition-colors ${
-                  ending ? "bg-warn" : phase === "listening" ? "animate-pulse bg-positive" : phase === "speaking" ? "bg-accent" : "bg-ink-3"
-                }`}
-              />
-              <span className="truncate">{statusText(phase, answering, ending)}</span>
+            <div aria-live="polite" className="flex min-w-0 flex-1 basis-full items-center gap-2.5 sm:basis-auto text-[13px] text-ink-2 sm:text-[14px]">
+              <span className="flex h-4 w-5 shrink-0 items-center justify-center" aria-hidden>
+                {phase === "listening" && micMuted ? (
+                  <MicrophoneSlash size={16} className="text-danger" />
+                ) : ending ? (
+                  <span className="size-2.5 rounded-full bg-warn" />
+                ) : phase === "listening" ? (
+                  <span ref={levelRef} className="listen-dot" />
+                ) : deciding ? (
+                  <span className="thinking-dots">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                ) : phase === "speaking" ? (
+                  <span className="voice-bars" data-on>
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                ) : (
+                  <span className="size-2.5 rounded-full bg-ink-3" />
+                )}
+              </span>
+              {/* 좁은 화면은 두 줄까지 보여 준다 */}
+              <span key={status} className="fade line-clamp-2 leading-snug sm:block sm:truncate">
+                <span className="text-ink">{status}</span>
+                {deciding && hasAnswer && <span> · 이어서 말하면 계속 듣습니다</span>}
+              </span>
             </div>
           )}
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             {answering && (
               <Button type="button" className="rise" onClick={() => engineRef.current?.finishAnswer()}>
                 <Check size={16} weight="bold" />

@@ -118,4 +118,40 @@ describe("DeepgramStt", () => {
     expect(onInterim).toHaveBeenCalledWith("구조", 11.25);
     stt.stop();
   });
+
+  it("확정 결과의 단어 confidence를 넘긴다", async () => {
+    vi.stubGlobal("WebSocket", FakeWs);
+    const onFinal = vi.fn();
+    const stt = new DeepgramStt("t", mic, { onFinal });
+    const start = stt.start();
+    FakeWs.made[0].readyState = 1;
+    FakeWs.made[0].onopen();
+    await start;
+    FakeWs.made[0].onmessage({
+      data: JSON.stringify({
+        type: "Results",
+        is_final: true,
+        speech_final: false,
+        start: 1,
+        duration: 1,
+        channel: { alternatives: [{ transcript: "구조", words: [{ word: "구조", start: 1.25, end: 1.5, confidence: 0.42 }] }] },
+      }),
+    });
+    expect(onFinal.mock.calls[0][0].words[0].confidence).toBe(0.42);
+    stt.stop();
+  });
+
+  it("SpeechStarted 시각을 녹음 기준으로 실어 보낸다", async () => {
+    vi.stubGlobal("WebSocket", FakeWs);
+    const onSpeechStart = vi.fn();
+    const live = { sampleRate: 48000, now: () => 5, onFrame: () => () => {} } as unknown as ConstructorParameters<typeof DeepgramStt>[1];
+    const stt = new DeepgramStt("t", live, { onSpeechStart });
+    const start = stt.start();
+    FakeWs.made[0].readyState = 1;
+    FakeWs.made[0].onopen();
+    await start;
+    FakeWs.made[0].onmessage({ data: JSON.stringify({ type: "SpeechStarted", timestamp: 2 }) });
+    expect(onSpeechStart).toHaveBeenCalledWith(7);
+    stt.stop();
+  });
 });

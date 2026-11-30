@@ -65,6 +65,7 @@ MVP에서 수집 소스 없음(후기 사이트 전부 blocked/needs_review). �
 | company | string | 네이버·카카오·토스·삼성전자·LG전자·SK하이닉스·ETRI·한전KDN·한국전력공사·KISA |
 | category | string | `it`·`large`·`public` (company에서 자동) |
 | job | string | 원 후기의 직무 표기(기본 `개발`) |
+| job_category | string\|null | (선택) 직무 대분류 `office`·`sales`·`it`·`rnd`·`production`·`creative`·`care`. 없으면 로더가 job 문자열로 분류(`src/lib/jobs.ts`). 위 `category`(기업 유형)와 별개 |
 | stage | string\|null | 면접 단계(예: 1차 기술면접, 임원면접) |
 | format | object | `{interviewers: int\|null, duration_min: int\|null, mode: 대면\|온라인\|혼합\|null, coding_test: bool\|null, notes: string}` |
 | questions | string[] | 받은 질문 |

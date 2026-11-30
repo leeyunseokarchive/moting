@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileArrowUp, FileText, Sparkle, CaretDown, Check, LinkSimple, Lightbulb } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowRight, Check, Lightbulb, Sparkle } from "@phosphor-icons/react";
 import { TopBar } from "@/components/ui/top-bar";
 import { Button, Spinner } from "@/components/ui/button";
-import { Card, Notice, PageHeader, Segmented } from "@/components/ui/controls";
+import { Card, Notice } from "@/components/ui/controls";
 import { createSession, type CreateStep } from "@/client/api";
+import type { JobCategoryId } from "@/lib/jobs";
+import { CUSTOM, CompanyStep, JobStep, MaterialStep, blank, filled, type DocInput } from "./steps";
 
 const SAMPLE_POSTING = `[네이버] 2026 신입 백엔드 개발자 공개채용 (검색·추천 플랫폼)
 - 담당업무: 대규모 검색 트래픽을 처리하는 API 서버 설계·개발, 캐시 계층 최적화, 장애 대응 자동화
@@ -39,156 +41,9 @@ const SAMPLE_GUIDE = `[네이버 채용팀] 1차 기술면접 안내
 - 소요시간: 약 40분
 - 안내사항: 제출하신 이력서 및 자기소개서 기반의 깊이 있는 기술 검증과 CS 기초 질문이 진행됩니다.`;
 
-type DocKind = "posting" | "coverLetter" | "resume" | "guideEmail" | "review";
-type DocMode = "url" | "file" | "text";
-type DocInput = { mode: DocMode; url: string; text: string; file: File | null };
-
-const blank = (mode: DocMode): DocInput => ({ mode, url: "", text: "", file: null });
-const filled = (d: DocInput) => (d.mode === "file" ? Boolean(d.file) : Boolean((d.mode === "url" ? d.url : d.text).trim()));
-
-const MODES: { value: DocMode; label: string }[] = [
-  { value: "file", label: "파일" },
-  { value: "text", label: "직접 입력" },
-];
-const POSTING_MODES: { value: DocMode; label: string }[] = [{ value: "url", label: "URL" }, ...MODES];
-
-const MAX_FILE_BYTES = 8 * 1024 * 1024;
-const ACCEPTED_FILE = /\.(pdf|docx|hwp|hwpx|txt|md)$/i;
-
-function fileSize(bytes: number) {
-  return bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)}KB` : `${(bytes / 1024 / 1024).toFixed(1)}MB`;
-}
-
-function FileDrop({ file, onFile }: { file: File | null; onFile: (f: File | null) => void }) {
-  const [over, setOver] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  function take(f: File | undefined) {
-    if (!f) return;
-    if (!ACCEPTED_FILE.test(f.name)) return setError("PDF, DOCX, HWP 파일만 올릴 수 있습니다.");
-    if (f.size > MAX_FILE_BYTES) return setError("8MB 이하 파일만 올릴 수 있습니다.");
-    setError(null);
-    onFile(f);
-  }
-
-  if (file) {
-    return (
-      <div className="flex h-40 items-center gap-3 rounded-[var(--radius-md)] border border-accent/30 bg-accent-soft px-5">
-        <FileText size={24} className="shrink-0 text-accent" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[16px] font-medium text-ink" title={file.name}>
-            {file.name}
-          </p>
-          <p className="text-[13px] text-ink-2">{fileSize(file.size)}</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => onFile(null)}
-          className="min-h-11 cursor-pointer px-2 text-[14px] font-medium text-accent hover:text-accent-press"
-        >
-          제거
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-2">
-      <label
-        onDragOver={(e) => {
-          e.preventDefault();
-          setOver(true);
-        }}
-        onDragLeave={() => setOver(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setOver(false);
-          take(e.dataTransfer.files[0]);
-        }}
-        className={`flex h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-[var(--radius-md)] border border-dashed px-4 text-center transition-colors focus-within:border-accent focus-within:bg-accent-soft hover:border-accent ${
-          over ? "border-accent bg-accent-soft" : "border-hairline bg-canvas/50"
-        }`}
-      >
-        <FileArrowUp size={24} className={over ? "text-accent" : "text-ink-3"} />
-        <span className="text-[16px] font-medium text-ink">파일을 끌어다 놓거나 눌러서 선택하세요</span>
-        <span className="text-[13px] text-ink-2">PDF, DOCX, HWP 파일 (8MB 이하)</span>
-        <input
-          type="file"
-          accept=".pdf,.docx,.hwp,.hwpx,.txt,.md"
-          className="sr-only"
-          onChange={(e) => take(e.target.files?.[0])}
-        />
-      </label>
-      {error && (
-        <p role="alert" className="text-[13px] text-danger">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-type DocFieldProps = {
-  label: string;
-  hint: string;
-  required?: boolean;
-  options?: { value: DocMode; label: string }[];
-  doc: DocInput;
-  onChange: (patch: Partial<DocInput>) => void;
-  placeholder: string;
-};
-
-function DocField({ label, hint, required, options = MODES, doc, onChange, placeholder }: DocFieldProps) {
-  return (
-    <Card className="space-y-4">
-      <div className="space-y-1">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <h2 className="whitespace-nowrap text-[17px] text-ink">
-            {label}
-            {required && <span className="ml-1.5 text-[13px] font-normal text-accent">필수</span>}
-          </h2>
-          <div className="shrink-0">
-            <Segmented
-              label={`${label} 입력 방식`}
-              value={doc.mode}
-              onChange={(mode) => onChange({ mode })}
-              options={options}
-            />
-          </div>
-        </div>
-        <p className="text-[14px] text-ink-2">{hint}</p>
-      </div>
-
-      {doc.mode === "url" && (
-        <div className="relative flex items-center">
-          <LinkSimple size={18} className="pointer-events-none absolute left-4 text-ink-3" />
-          <input
-            type="url"
-            aria-label={`${label} URL`}
-            value={doc.url}
-            onChange={(e) => onChange({ url: e.target.value })}
-            placeholder={placeholder}
-            className="field h-12 rounded-[var(--radius-md)] pl-11 pr-4 text-[16px]"
-          />
-        </div>
-      )}
-      {doc.mode === "file" && <FileDrop file={doc.file} onFile={(file) => onChange({ file })} />}
-      {doc.mode === "text" && (
-        <textarea
-          aria-label={label}
-          value={doc.text}
-          onChange={(e) => onChange({ text: e.target.value })}
-          placeholder={options === POSTING_MODES ? "예) [네이버] 2026 신입 백엔드 개발자 공개채용..." : placeholder}
-          className="field block h-40 rounded-[var(--radius-md)] p-4 text-[16px]"
-        />
-      )}
-    </Card>
-  );
-}
-
 const STEP_LABELS: Record<CreateStep, string> = {
-  upload: "제출한 서류를 서버로 전송하고 있습니다",
-  parse: "채용공고·자소서·이력서에서 핵심 사실과 수치를 추출하고 있습니다",
+  upload: "넣은 자료를 서버로 보내고 있습니다",
+  parse: "공고와 자료에서 핵심 사실과 수치를 추출하고 있습니다",
   match: "기업·직무 면접 후기 데이터베이스에서 가장 가까운 면접장을 찾고 있습니다",
   setup: "면접관 역할 분담과 질문 설계도를 조립하고 있습니다",
 };
@@ -203,209 +58,275 @@ const LOADING_TIPS = [
   "1분 자기소개는 이력서 요약이 아니라 '이번 직무에서 가장 먼저 꺼내고 싶은 무기 1가지'에 집중하세요.",
 ];
 
+type Step = 0 | 1 | 2 | 3;
+
+const STEPS = [
+  { name: "직무", title: "어떤 직무로 면접을 볼까요?", lead: "직무마다 평가하는 역량이 다릅니다. 고른 직무의 핵심 역량으로 질문을 설계합니다." },
+  { name: "기업", title: "어느 회사 면접을 준비하나요?", lead: "면접 후기가 쌓인 회사는 실제 질문 흐름에 맞춰 면접장을 꾸립니다." },
+  {
+    name: "자료",
+    title: "나를 보여 줄 자료를 넣어 주세요",
+    lead: "자소서, 이력서, 경력기술서, 포트폴리오, 면접 안내 메일, 면접 후기 무엇이든 괜찮습니다. 내용을 읽고 알아서 구분합니다.",
+  },
+] as const;
+
+const CREATE_STEPS: CreateStep[] = ["upload", "parse", "match", "setup"];
+
 export default function NewSessionPage() {
   const router = useRouter();
-  const [docs, setDocs] = useState<Record<DocKind, DocInput>>({
-    posting: blank("url"),
-    coverLetter: blank("file"),
-    resume: blank("file"),
-    guideEmail: blank("text"),
-    review: blank("text"),
-  });
-  const [showOptional, setShowOptional] = useState(false);
+  const [step, setStep] = useState<Step>(0);
+  const [dir, setDir] = useState<"fwd" | "back">("fwd");
 
-  const [submitting, setSubmitting] = useState(false);
-  const [step, setStep] = useState<CreateStep | null>(null);
+  const [category, setCategory] = useState<JobCategoryId | null>(null);
+  const [jobDetail, setJobDetail] = useState("");
+  const [pick, setPick] = useState("");
+  const [customName, setCustomName] = useState("");
+  const [posting, setPosting] = useState<DocInput>(blank("url"));
+  const [files, setFiles] = useState<File[]>([]);
+  const [materialText, setMaterialText] = useState("");
+
+  const [progress, setProgress] = useState<CreateStep>("upload");
   const [matchDetail, setMatchDetail] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [tipIdx, setTipIdx] = useState(0);
 
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const moved = useRef(false);
+
   useEffect(() => {
-    if (!submitting) return;
-    const t = setInterval(() => {
-      setTipIdx((prev) => (prev + 1) % LOADING_TIPS.length);
-    }, 3200);
+    if (step !== 3) return;
+    const t = setInterval(() => setTipIdx((prev) => (prev + 1) % LOADING_TIPS.length), 3200);
     return () => clearInterval(t);
-  }, [submitting]);
+  }, [step]);
 
-  const canSubmit = filled(docs.posting) && filled(docs.coverLetter) && filled(docs.resume);
+  // 단계가 바뀌면 새 제목으로 포커스를 옮겨 화면 읽기 프로그램과 키보드 사용자가 위치를 잃지 않게 한다
+  useEffect(() => {
+    if (!moved.current) return;
+    window.scrollTo({ top: 0 });
+    headingRef.current?.focus({ preventScroll: true });
+  }, [step]);
 
-  const patchDoc = (kind: DocKind) => (patch: Partial<DocInput>) =>
-    setDocs((prev) => ({ ...prev, [kind]: { ...prev[kind], ...patch } }));
-
-  function fillSample() {
-    setDocs((prev) => ({
-      ...prev,
-      posting: { ...prev.posting, mode: "text", text: SAMPLE_POSTING },
-      coverLetter: { ...prev.coverLetter, mode: "text", text: SAMPLE_COVER },
-      resume: { ...prev.resume, mode: "text", text: SAMPLE_RESUME },
-      guideEmail: { ...prev.guideEmail, mode: "text", text: SAMPLE_GUIDE },
-    }));
-    setShowOptional(true);
-    setError(null);
+  function go(to: Step) {
+    moved.current = true;
+    setDir(to > step ? "fwd" : "back");
+    setStep(to);
   }
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (!canSubmit || submitting) return;
-    setSubmitting(true);
+  function chooseCategory(id: JobCategoryId) {
+    // 다른 직무로 바꾸면 그 직무 목록에 없을 수 있는 회사 선택은 비운다
+    if (id !== category && pick !== CUSTOM) setPick("");
+    setCategory(id);
+  }
+
+  const companyOk = pick !== "" && (pick !== CUSTOM || Boolean(customName.trim()) || filled(posting));
+  const hasMaterial = files.length > 0 || Boolean(materialText.trim());
+
+  function fillSample() {
+    setCategory("it");
+    setJobDetail("백엔드 개발자");
+    setPick(CUSTOM);
+    setCustomName("네이버");
+    setPosting({ ...blank("text"), text: SAMPLE_POSTING });
+    setMaterialText([SAMPLE_COVER, SAMPLE_RESUME, SAMPLE_GUIDE].join("\n\n"));
     setError(null);
-    setStep("upload");
+    go(2);
+  }
+
+  async function submit(withMaterial: boolean) {
+    if (!category || step === 3) return;
+    setError(null);
+    setProgress("upload");
     setMatchDetail(undefined);
-
+    go(3);
+    const custom = pick === CUSTOM;
+    const postingValue = posting.mode === "file" ? posting.file : posting.mode === "url" ? posting.url : posting.text;
     try {
-      const fd = new FormData();
-      for (const [kind, d] of Object.entries(docs)) {
-        if (!filled(d)) continue;
-        if (d.mode === "url") fd.set("postingUrl", d.url.trim());
-        else if (d.mode === "text") fd.set(kind, d.text);
-        else if (d.file) fd.set(`${kind}File`, d.file);
-      }
-
-      const id = await createSession(fd, (s, detail) => {
-        setStep(s);
-        if (detail) setMatchDetail(detail);
-      });
+      const id = await createSession(
+        {
+          jobCategory: category,
+          jobDetail,
+          company: custom ? customName : pick,
+          posting: custom && postingValue && filled(posting) ? { mode: posting.mode, value: postingValue } : undefined,
+          materialText: withMaterial ? materialText : undefined,
+          materialFiles: withMaterial ? files : undefined,
+        },
+        (s, detail) => {
+          setProgress(s);
+          if (detail) setMatchDetail(detail);
+        },
+      );
       router.push(`/setup/${id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "면접장을 만드는 중 문제가 발생했습니다");
-      setSubmitting(false);
+      go(2);
     }
   }
 
-  const stepOrder: CreateStep[] = ["upload", "parse", "match", "setup"];
-  const activeStepIdx = step ? stepOrder.indexOf(step) : -1;
+  const activeIdx = CREATE_STEPS.indexOf(progress);
+  const meta = step === 3 ? null : STEPS[step];
 
   return (
     // 드롭 영역을 벗어나 놓아도 브라우저가 파일을 열어 입력을 날리지 않게 막는다
-    <div className="min-h-dvh bg-canvas" onDragOver={(e) => e.preventDefault()} onDrop={(e) => e.preventDefault()}>
+    <div className="min-h-dvh overflow-x-clip bg-canvas" onDragOver={(e) => e.preventDefault()} onDrop={(e) => e.preventDefault()}>
       <TopBar
-        center={<span className="text-[14px] font-medium text-ink-2">1 / 3 · 서류 제출</span>}
+        center={
+          <span className="tabular text-[14px] font-medium text-ink-2">
+            {meta ? `${step + 1} / 4 · ${meta.name}` : "면접장 구성 중"}
+          </span>
+        }
       >
-        <Button type="button" variant="secondary" onClick={fillSample} disabled={submitting}>
-          <Sparkle size={16} weight="fill" className="text-accent" />
-          예시 서류로 채우기
-        </Button>
+        {step < 3 && (
+          <Button type="button" variant="secondary" onClick={fillSample}>
+            <Sparkle size={16} weight="fill" className="text-accent" />
+            예시로 채우기
+          </Button>
+        )}
       </TopBar>
 
-      <main id="main" className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
-        <PageHeader title="지원할 회사와 내 서류를 넣어주세요">
-          채용공고·자기소개서·이력서를 바탕으로 그 회사의 면접 후기와 대조해 면접관과 질문을 구성합니다.
-        </PageHeader>
+      <main id="main" className="mx-auto max-w-3xl px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
+        <div
+          role="progressbar"
+          aria-label="입력 단계"
+          aria-valuemin={1}
+          aria-valuemax={4}
+          aria-valuenow={Math.min(step + 1, 3)}
+          className="flex items-center gap-3"
+        >
+          <div className="grid flex-1 grid-cols-4 gap-1.5">
+            {STEPS.map((s, i) => (
+              <span key={s.name} className="step-bar h-1 overflow-hidden rounded-full bg-fill" data-on={i <= step}>
+                <i />
+              </span>
+            ))}
+            {/* 4단계(면접장 확인)는 /setup 화면이다 */}
+            <span className="step-bar h-1 overflow-hidden rounded-full bg-fill" data-on={false}>
+              <i />
+            </span>
+          </div>
+          <span className="tabular text-[13px] font-medium text-ink-2 sm:hidden">{Math.min(step + 1, 3)} / 4</span>
+        </div>
 
-        <form onSubmit={handleSubmit} className="mt-8 space-y-4">
-          <DocField
-            label="채용공고"
-            hint="회사, 직무, 자격요건을 읽어 면접관과 질문을 구성합니다."
-            required
-            options={POSTING_MODES}
-            doc={docs.posting}
-            onChange={patchDoc("posting")}
-            placeholder="https://www.wanted.co.kr/wd/... 채용공고 주소를 붙여넣어 주세요"
-          />
+        <div key={step} data-dir={dir} className="step-in mt-8 sm:mt-10">
+          <h1 ref={headingRef} tabIndex={-1} className="step-title text-[28px] sm:text-[34px]">
+            {meta ? meta.title : "면접장을 만들고 있어요"}
+          </h1>
+          <p className="mt-2 max-w-2xl text-[16px] text-ink-2">
+            {meta ? meta.lead : "넣은 내용과 면접 후기를 대조해 면접관과 질문을 고르는 중입니다. 30초 안팎 걸립니다."}
+          </p>
 
-          <DocField
-            label="자기소개서"
-            hint="답변과 실제 발화가 어긋나는 부분을 짚는 데 쓰입니다."
-            required
-            doc={docs.coverLetter}
-            onChange={patchDoc("coverLetter")}
-            placeholder="문항과 작성한 내용을 그대로 붙여넣어 주세요."
-          />
-
-          <DocField
-            label="이력서 · 경력기술서"
-            hint="프로젝트, 기술, 수치 성과가 드러날수록 꼬리질문이 날카로워집니다."
-            required
-            doc={docs.resume}
-            onChange={patchDoc("resume")}
-            placeholder="학력, 기술 스택, 프로젝트별 역할과 성과를 적어주세요."
-          />
-
-          <button
-            type="button"
-            onClick={() => setShowOptional((v) => !v)}
-            aria-expanded={showOptional}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-[14px] font-medium text-ink-2 hover:text-ink"
-          >
-            <CaretDown
-              size={16}
-              className={`transition-transform duration-300 ease-[var(--ease-spring)] ${showOptional ? "rotate-180" : ""}`}
-            />
-            선택 서류 더 넣기 (면접 안내 메일, 직접 찾은 면접 후기)
-          </button>
-
-          {showOptional && (
-            <div className="space-y-4 rise">
-              <DocField
-                label="면접 안내 메일 · 문자"
-                hint="면접 시간, 면접관 수, 진행 방식이 있으면 가장 우선해서 반영합니다."
-                doc={docs.guideEmail}
-                onChange={patchDoc("guideEmail")}
-                placeholder="예) 1차 실무 면접은 40분간 다대일로 진행됩니다..."
+          <div className="mt-8">
+            {step === 0 && (
+              <JobStep category={category} onCategory={chooseCategory} detail={jobDetail} onDetail={setJobDetail} />
+            )}
+            {step === 1 && category && (
+              <CompanyStep
+                category={category}
+                pick={pick}
+                onPick={setPick}
+                customName={customName}
+                onCustomName={setCustomName}
+                posting={posting}
+                onPosting={(patch) => setPosting((prev) => ({ ...prev, ...patch }))}
               />
+            )}
+            {step === 2 && (
+              <div className="space-y-4">
+                <MaterialStep files={files} onFiles={setFiles} text={materialText} onText={setMaterialText} />
+                {error && <Notice tone="error">{error}</Notice>}
+              </div>
+            )}
+            {step === 3 && (
+              <Card className="space-y-4">
+                <p aria-live="polite" className="text-[17px] font-semibold text-ink">{STEP_LABELS[progress]}</p>
+                <ol className="space-y-1.5 text-[14px]">
+                  {CREATE_STEPS.map((s, idx) => {
+                    const done = idx < activeIdx;
+                    const current = idx === activeIdx;
+                    return (
+                      <li
+                        key={s}
+                        className={`flex items-start gap-2 ${
+                          done ? "text-positive" : current ? "font-medium text-ink" : "text-ink-2"
+                        }`}
+                      >
+                        <span className="mt-[3px] inline-flex size-4 shrink-0 items-center justify-center">
+                          {done ? (
+                            <Check size={14} weight="bold" className="pop" />
+                          ) : current ? (
+                            <Spinner className="size-3 border-[1.5px] text-accent" />
+                          ) : (
+                            <span className="size-1.5 rounded-full bg-ink-3/50" />
+                          )}
+                        </span>
+                        <span>{STEP_LABELS[s]}</span>
+                      </li>
+                    );
+                  })}
+                </ol>
+                {matchDetail && <p className="fade text-[13px] text-ink-2">매칭 결과: {matchDetail}</p>}
+                <div className="rounded-[var(--radius-md)] bg-canvas p-4">
+                  <div className="flex items-center gap-1.5 text-[13px] font-semibold text-accent-press">
+                    <Lightbulb size={15} weight="fill" />
+                    <span className="tabular">
+                      실전 면접 팁 ({tipIdx + 1}/{LOADING_TIPS.length})
+                    </span>
+                  </div>
+                  <p key={tipIdx} className="rise mt-1 text-[14px] leading-relaxed text-ink">
+                    {LOADING_TIPS[tipIdx]}
+                  </p>
+                </div>
+              </Card>
+            )}
+          </div>
 
-              <DocField
-                label="직접 찾은 면접 후기"
-                hint="블라인드, 잡플래닛 등에서 본 이 회사의 면접 후기를 넣어주세요."
-                doc={docs.review}
-                onChange={patchDoc("review")}
-                placeholder="예) 실무진 두 분이 이력서 프로젝트의 장애 대응 경험을 집요하게 물어봤고..."
-              />
+          {step < 3 && (
+            <div className="mt-10 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+              {step > 0 ? (
+                <Button type="button" variant="plain" size="lg" className="self-start" onClick={() => go((step - 1) as Step)}>
+                  <ArrowLeft size={16} />
+                  이전
+                </Button>
+              ) : (
+                <span className="hidden sm:block" />
+              )}
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
+                {step === 1 && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="lg"
+                    onClick={() => {
+                      setPick("");
+                      go(2);
+                    }}
+                  >
+                    기업 없이 직무 면접만
+                  </Button>
+                )}
+                {step === 2 && (
+                  <Button type="button" variant="secondary" size="lg" onClick={() => submit(false)}>
+                    자료 없이 시작
+                  </Button>
+                )}
+                {step < 2 ? (
+                  <Button
+                    type="button"
+                    size="lg"
+                    disabled={step === 0 ? !category : !companyOk}
+                    onClick={() => go((step + 1) as Step)}
+                  >
+                    다음
+                    <ArrowRight size={16} />
+                  </Button>
+                ) : (
+                  <Button type="button" size="lg" disabled={!hasMaterial} onClick={() => submit(true)}>
+                    면접장 구성하기
+                  </Button>
+                )}
+              </div>
             </div>
           )}
-
-          {error && <Notice tone="error">{error}</Notice>}
-
-          {submitting && step && (
-            <Card className="rise space-y-4 border border-accent/20 bg-accent-soft/40">
-              <p className="text-[17px] font-semibold text-ink">{STEP_LABELS[step]}</p>
-              <ol className="space-y-1.5 text-[14px]">
-                {stepOrder.map((s, idx) => {
-                  const done = idx < activeStepIdx;
-                  const current = idx === activeStepIdx;
-                  return (
-                    <li
-                      key={s}
-                      className={`flex items-center gap-2 ${
-                        done ? "text-positive" : current ? "font-medium text-ink" : "text-ink-3"
-                      }`}
-                    >
-                      <span className="inline-flex size-4 items-center justify-center">
-                        {done ? (
-                          <Check size={14} weight="bold" />
-                        ) : current ? (
-                          <Spinner className="size-3 border-[1.5px] text-accent" />
-                        ) : (
-                          <span className="size-1.5 rounded-full bg-ink-3/50" />
-                        )}
-                      </span>
-                      <span>{STEP_LABELS[s]}</span>
-                    </li>
-                  );
-                })}
-              </ol>
-              {matchDetail && (
-                <p className="text-[13px] text-ink-2">매칭 결과: {matchDetail}</p>
-              )}
-              <div className="rounded-[var(--radius-md)] bg-white/85 p-4 shadow-[0_1px_3px_rgb(0_0_0/5%)]">
-                <div className="flex items-center gap-1.5 text-[13px] font-semibold text-accent">
-                  <Lightbulb size={15} weight="fill" />
-                  <span>실전 면접 팁 ({tipIdx + 1}/{LOADING_TIPS.length})</span>
-                </div>
-                <p key={tipIdx} className="rise mt-1 text-[14px] leading-relaxed text-ink">
-                  {LOADING_TIPS[tipIdx]}
-                </p>
-              </div>
-            </Card>
-          )}
-
-          <div className="flex items-center justify-end gap-3 pt-4">
-            <Button type="submit" size="lg" loading={submitting} disabled={!canSubmit || submitting}>
-              {submitting ? "면접장 구성 중..." : "면접장 구성하기"}
-            </Button>
-          </div>
-        </form>
+        </div>
       </main>
     </div>
   );

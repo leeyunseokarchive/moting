@@ -11,7 +11,8 @@ export type SttHandlers = {
   /** startSec: 이 중간 결과의 첫 단어 시각(녹음 기준, 초). 시각을 모르는 STT는 넘기지 않는다 */
   onInterim?: (text: string, startSec?: number) => void;
   onFinal?: (seg: FinalSegment) => void;
-  onSpeechStart?: () => void;
+  /** atSec: 말소리가 시작된 시각(녹음 기준, 초). 시각을 모르는 STT는 넘기지 않는다 */
+  onSpeechStart?: (atSec?: number) => void;
   onUtteranceEnd?: () => void;
   onError?: (message: string) => void;
 };

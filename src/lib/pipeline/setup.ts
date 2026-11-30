@@ -3,6 +3,7 @@ import { z } from "zod";
 import { env, providers } from "../env";
 import { generateJSON } from "../gemini";
 import { panelKeys, persona } from "../interviewers";
+import { jobCategory } from "../jobs";
 import { bankCandidates, companyProfile, type BankQuestion, type CompanyProfile } from "../seed/dataset";
 import {
   EnvironmentProfileSchema,
@@ -54,7 +55,7 @@ const SetupDraftSchema = z.object({
 });
 type SetupDraft = z.infer<typeof SetupDraftSchema>;
 
-const SYSTEM = `너는 한국 기업의 면접 환경을 재현하는 설계자다.
+const SYSTEM = (hasCoverLetter: boolean) => `너는 한국 기업의 면접 환경을 재현하는 설계자다.
 지원자의 서류와 실제 면접 후기를 바탕으로, 그 회사 면접장의 형식·분위기·면접관 역할·압박 강도와 질문 계획을 만든다.
 규칙:
 - 후기에 근거가 있는 내용은 evidence에 reviewId와 근거를 남긴다. 근거가 약하면 confidence를 낮춘다.
@@ -63,7 +64,7 @@ const SYSTEM = `너는 한국 기업의 면접 환경을 재현하는 설계자�
 - 압박 강도 1(편안)~5(강한 압박). interruptRate: 답변 중 끊는 빈도.
 - maxAnswerSec: 이 시간을 넘기면 면접관이 끊는다(압박이 클수록 짧게, 60~150초).
 - followupDepth: 인턴·체험형 전형이면 1~2로 둔다(신입·경력 전형만큼 깊게 파고들지 않는다).
-- plan: 자기소개를 제외한 본 질문 6~10개. 참고 후기에 질문이 있으면 반드시 최소 2개 이상은 후기 기출 질문(source="review")으로 포함하고, 공고 요구사항(posting), 자소서 주장 검증(coverLetter), 이력서 경험(resume)을 섞는다.
+- plan: 자기소개를 제외한 본 질문 6~10개. 참고 후기에 질문이 있으면 반드시 최소 2개 이상은 후기 기출 질문(source="review")으로 포함하고, 공고 요구사항(posting), ${hasCoverLetter ? "자소서 주장 검증(coverLetter), " : ""}이력서 경험(resume)을 섞는다.${hasCoverLetter ? "" : " 지원자의 자소서가 없으므로 source=\"coverLetter\" 질문은 만들지 않는다."}
   각 질문은 면접관이 실제로 말하는 한 문장(존댓말)으로 쓴다. 질문 앞에 번호나 따옴표를 붙이지 않는다.
   interviewerIndex는 역할에 맞게 나누되 주 질문자 4 : 다른 면접관 각 3 비율로 맞춘다.
 - 회사 공식 정보가 있으면 지원 단계에 맞는 전형으로 면접장을 구성한다. format과 면접관 역할·focus를 그 전형에 맞추고, evaluationPoints에 공식 평가 포인트와 인재상·중시 가치를 먼저 넣는다(항목 이름만, 접두어 없이).
@@ -82,22 +83,28 @@ export async function buildSetup(
 ): Promise<{ profile: EnvironmentProfile; plan: QuestionPlanItem[] }> {
   const used = reviews.filter((r) => match.reviewIds.includes(r.id));
   const company = companyProfile(parsed.company);
-  const bank = bankCandidates(
-    parsed.job,
-    [...parsed.requirements, ...parsed.candidateHighlights, ...parsed.coverLetterClaims.map((c) => c.claim)].join(" "),
-  );
+  const cat = parsed.jobCategory ? jobCategory(parsed.jobCategory) : undefined;
+  // 질문 은행은 IT 직무 질문뿐이라, 대분류가 IT가 아니면 쓰지 않는다("웹 디자이너"에 CS 질문이 가지 않게)
+  const bank =
+    parsed.jobCategory && parsed.jobCategory !== "it"
+      ? []
+      : bankCandidates(
+          parsed.job,
+          [...parsed.requirements, ...parsed.candidateHighlights, ...parsed.coverLetterClaims.map((c) => c.claim)].join(" "),
+        );
   let draft: SetupDraft;
   if (providers().llm) {
     try {
       draft = await generateJSON(SetupDraftSchema, {
         model: env.models.smart,
-        system: SYSTEM,
+        system: SYSTEM(parsed.hasCoverLetter),
         thinking: "low",
         timeoutMs: 70000,
         parts: [
           {
             text: [
               `## 지원 정보\n${JSON.stringify(parsed, null, 1)}`,
+              cat ? `## 직무 대분류: ${cat.label} (${cat.type})\n핵심 역량: ${cat.competencies.join(", ")}` : "",
               company ? `## 회사 공식 정보(공식 채용 안내 기준)\n${companyBrief(company)}` : "",
               `## 매칭 단계: ${match.summary}`,
               `## 참고 후기\n${used
@@ -147,6 +154,7 @@ function assemble(parsed: ParsedInput, d: SetupDraft, used: Review[], company: C
   const panel = draftPanel.slice(0, wanted);
   if (!panel.some((p) => p.isLead)) panel[0].isLead = true;
 
+  const cat = parsed.jobCategory ? jobCategory(parsed.jobCategory) : undefined;
   const keys = panelKeys(panel.map((p) => p.gender));
   const interviewers: Interviewer[] = panel.map((p, i) => {
     const key = keys[i];
@@ -179,7 +187,11 @@ function assemble(parsed: ParsedInput, d: SetupDraft, used: Review[], company: C
     followupDepth: d.followupDepth,
     maxAnswerSec: d.maxAnswerSec,
     frequentProbes: d.frequentProbes,
-    evaluationPoints: d.evaluationPoints.map((p) => p.replace(/^평가\s*포인트\s*:\s*/, "")),
+    // 회사 공식 정보도 후기도 없으면 직무 대분류의 핵심 역량이 평가 기준이다
+    evaluationPoints:
+      !company && used.length === 0 && cat
+        ? cat.competencies
+        : d.evaluationPoints.map((p) => p.replace(/^평가\s*포인트\s*:\s*/, "")),
     greetingStyle: d.greetingStyle,
     interviewers,
     evidence: d.evidence,
@@ -252,7 +264,12 @@ function assemble(parsed: ParsedInput, d: SetupDraft, used: Review[], company: C
           },
         ]),
   ];
-  return { profile, plan };
+  return { profile, plan: dropCoverLetterQuestions(plan, parsed.hasCoverLetter) };
+}
+
+/** 자소서가 없으면 자소서 검증 질문은 근거가 없으므로 뺀다 */
+export function dropCoverLetterQuestions(plan: QuestionPlanItem[], hasCoverLetter: boolean): QuestionPlanItem[] {
+  return hasCoverLetter ? plan : plan.filter((q) => q.source !== "coverLetter");
 }
 
 /** 키가 없을 때 후기에서 직접 만드는 설정 */
@@ -282,6 +299,9 @@ export function fallbackDraft(parsed: ParsedInput, used: Review[], company: Comp
   const officialPoints = [...(company?.evaluation_points ?? []), ...(company?.talent?.talent ?? [])].map((p) =>
     p.replace(/\(.*\)|:.*/, "").trim(),
   );
+  // 공식 정보도 후기도 없으면 직무 대분류의 핵심 역량으로 질문을 만든다
+  if (!officialPoints.length && !used.length && parsed.jobCategory)
+    officialPoints.push(...(jobCategory(parsed.jobCategory)?.competencies ?? []).map((p) => p.replace(/\(.*\)/, "").trim()));
   officialPoints.slice(0, 3).forEach((p, i) =>
     plan.push({
       interviewerIndex: i % count,

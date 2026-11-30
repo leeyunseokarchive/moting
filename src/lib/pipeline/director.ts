@@ -105,7 +105,7 @@ export function normalizeAction(
   return base;
 }
 
-export function directorSystem(profile: EnvironmentProfile): string {
+export function directorSystem(profile: EnvironmentProfile, hasCoverLetter = true): string {
   const panel = profile.interviewers
     .map(
       (i) =>
@@ -122,13 +122,13 @@ export function directorSystem(profile: EnvironmentProfile): string {
 ${panel}
 
 규칙:
-- say는 면접관이 실제로 소리 내어 말할 문장만 쓴다(존댓말, 1~2문장, 60자 안팎. 마지막 인사에서 지원자의 질문에 답할 때만 120자 안팎까지). 지문·괄호·이름표 금지.
+- say는 면접관이 실제로 소리 내어 말할 문장만 쓴다(존댓말, 1~2문장, 80자 안팎. 마지막 인사에서 지원자의 질문에 답할 때만 120자 안팎까지). 지문·괄호·이름표 금지.
+- question/followup의 say는 직전 답변의 구체적 내용을 짚는 짧은 받음말 한 구절로 시작한다(예: "캐시 계층 얘기 흥미롭네요."). 압박 4 이상은 "네." 정도로 건조하게. 발화자가 바뀌면 "제가 하나 여쭤보겠습니다"처럼 넘겨받는 말을 붙인다.
 - 지원자의 말은 음성 인식으로 받아쓴 글이다. 전문용어가 소리가 비슷한 엉뚱한 글자나 숫자로 적혀 있을 수 있다(예: "구조" → "9조"). 서류의 전문용어와 문맥에 비추어 지원자가 실제로 말했을 가장 그럴듯한 용어로 읽는다. 받아쓰기 오류를 지원자가 이상한 말을 한 것처럼 되묻거나 지적하지 않는다.
 - 답변이 모호하거나 수치·근거가 없으면 꼬리질문(kind=followup, planId=null). 앞 질문을 한 면접관이 아니어도 된다. "이번 발화자"가 자기 관심 분야에서 이어 묻는다.
 - 꼬리질문이 최대 깊이에 이르렀거나 답변이 충분하면 "다음 계획 질문"으로 넘어간다(kind=question, planId=그 id). 질문 문장은 자연스럽게 다듬어도 된다.
 - speakerId는 "이번 발화자"로 쓴다. 면접관이 바뀔 때는 앞 답변을 짧게 받아서 넘기는 말투도 좋다.
-- 자소서 내용과 답변이 다르면 짚는다.
-- 꼬리질문은 회사 평가 포인트를 판단할 근거가 부족한 부분을 확인한다.
+${hasCoverLetter ? "- 자소서 내용과 답변이 다르면 짚는다.\n" : ""}- 꼬리질문은 회사 평가 포인트를 판단할 근거가 부족한 부분을 확인한다.
 - waitMotion: 답변을 들은 직후 면접관의 동작(nod 끄덕임, flipPages 서류 넘기기, takeNotes 메모, glance 옆 면접관과 눈맞춤, still 무반응). 압박이 클수록 still·takeNotes.
 - backchannel: "네." 같은 짧은 맞장구를 먼저 할지. 압박 4 이상이면 대체로 false.
 - 응답은 JSON 하나.`;
@@ -177,6 +177,21 @@ export function directorUserPrompt(
     .join("\n\n");
 }
 
+export const ACK_LINES = {
+  soft: ["네, 잘 들었습니다.", "그렇군요.", "말씀 감사합니다."],
+  dry: ["네.", "알겠습니다."],
+};
+export const HANDOFF_LINE = "제가 하나 여쭤보겠습니다.";
+
+/** 규칙 기반 진행자의 질문 앞머리: 받음말(압박 4 이상은 건조하게) + 발화자가 바뀌면 넘겨받는 말 */
+function withAck(say: string, speakerId: string, profile: EnvironmentProfile, transcript: TranscriptEntry[]): string {
+  const pressure = profile.interviewers.find((i) => i.id === speakerId)?.pressure ?? profile.pressure;
+  const pool = pressure >= 4 ? ACK_LINES.dry : ACK_LINES.soft;
+  const prev = [...transcript].reverse().find((t) => t.speaker !== "candidate" && t.kind !== "reaction")?.speaker;
+  const handoff = prev && prev !== speakerId ? ` ${HANDOFF_LINE}` : "";
+  return `${pool[Math.floor(Math.random() * pool.length)]}${handoff} ${say}`;
+}
+
 /** 키가 없을 때 쓰는 규칙 기반 진행자 */
 export function fallbackAction(
   req: TurnRequest,
@@ -214,15 +229,19 @@ export function fallbackAction(
     return { speakerId: lead.id, say, kind: "closing", planId: null, waitMotion: "nod", backchannel: false, end: true };
   }
 
-  const lastAnswer = [...transcript].reverse().find((t) => t.speaker === "candidate");
+  // 직전 질문에 답이 없었으면(무응답) 그 전 답변에 받음말·꼬리질문을 하지 않는다
+  const lastEntry = [...transcript].reverse().find((t) => t.kind !== "reaction");
+  const lastAnswer = lastEntry?.speaker === "candidate" ? lastEntry : undefined;
   const depth = followupsSinceLastQuestion(transcript);
   const vague = lastAnswer && (lastAnswer.text.length < 60 || !/\d/.test(lastAnswer.text));
   if (vague && depth < profile.followupDepth && lastAnswer && !/자기소개/.test(transcript.at(-2)?.text ?? "")) {
     const probes = ["방금 말씀하신 부분을 조금 더 구체적으로 설명해 주시겠어요?", "그 결과를 어떤 수치나 근거로 확인하셨나요?", "그때 본인이 직접 한 일은 정확히 무엇이었나요?"];
-    return { speakerId: nextSpeaker(profile.interviewers, transcript).id, say: probes[depth % probes.length], kind: "followup", planId: null, waitMotion: motion, backchannel: !strict, end: false };
+    const speakerId = nextSpeaker(profile.interviewers, transcript).id;
+    return { speakerId, say: withAck(probes[depth % probes.length], speakerId, profile, transcript), kind: "followup", planId: null, waitMotion: motion, backchannel: !strict, end: false };
   }
   const next = nextPlanned(profile, plan, transcript);
   if (!next)
     return { speakerId: lead.id, say: "네, 마지막으로 하고 싶은 말씀이나 궁금한 점이 있으시면 말씀해 주세요.", kind: "closing", planId: null, waitMotion: "flipPages", backchannel: true, end: false };
-  return { speakerId: next.interviewerId, say: next.question, kind: "question", planId: next.id, waitMotion: depth > 0 ? "flipPages" : motion, backchannel: !strict, end: false };
+  const say = lastAnswer ? withAck(next.question, next.interviewerId, profile, transcript) : next.question;
+  return { speakerId: next.interviewerId, say, kind: "question", planId: next.id, waitMotion: depth > 0 ? "flipPages" : motion, backchannel: !strict, end: false };
 }

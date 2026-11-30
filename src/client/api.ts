@@ -1,5 +1,6 @@
 "use client";
 
+import type { JobCategoryId } from "@/lib/jobs";
 import type { Session } from "@/lib/types";
 
 export type PublicSession = Omit<Session, "inputsText">;
@@ -48,8 +49,29 @@ export async function getProviders(): Promise<ProvidersInfo> {
 
 export type CreateStep = "upload" | "parse" | "match" | "setup";
 
+export type CreateSessionInput = {
+  jobCategory: JobCategoryId;
+  jobDetail?: string;
+  company?: string;
+  posting?: { mode: "url" | "file" | "text"; value: string | File };
+  materialText?: string;
+  materialFiles?: File[];
+};
+
 /** 면접 만들기: 진행 단계를 콜백으로 알려주고 id를 돌려준다 */
-export async function createSession(form: FormData, onStep: (s: CreateStep, detail?: string) => void): Promise<string> {
+export async function createSession(input: CreateSessionInput, onStep: (s: CreateStep, detail?: string) => void): Promise<string> {
+  const form = new FormData();
+  form.set("jobCategory", input.jobCategory);
+  if (input.jobDetail?.trim()) form.set("jobDetail", input.jobDetail.trim());
+  if (input.company?.trim()) form.set("company", input.company.trim());
+  const p = input.posting;
+  if (p) {
+    if (p.value instanceof File) form.set("postingFile", p.value);
+    else if (p.value.trim()) form.set(p.mode === "url" ? "postingUrl" : "posting", p.value.trim());
+  }
+  if (input.materialText?.trim()) form.set("material", input.materialText.trim());
+  for (const f of input.materialFiles ?? []) form.append("materialFile", f);
+
   onStep("upload");
   const res = await fetch("/api/sessions", { method: "POST", body: form });
   if (!res.ok || !res.body) throw new Error(await errorMessage(res));
