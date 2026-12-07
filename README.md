@@ -14,7 +14,7 @@
 [![Google Gemini](https://img.shields.io/badge/Google_Gemini-3.8_Flash-8E75B2?style=flat-square&logo=googlebard&logoColor=white)](https://ai.google.dev/)
 [![Deepgram](https://img.shields.io/badge/Deepgram-Nova--3-13EF93?style=flat-square&logo=deepgram&logoColor=black)](https://deepgram.com/)
 [![Simli](https://img.shields.io/badge/Simli-Trinity--2_WebRTC-FF4081?style=flat-square)](https://simli.com/)
-[![Version](https://img.shields.io/badge/version-0.3.3-0071e3?style=flat-square)](#버전-기록)
+[![Version](https://img.shields.io/badge/version-0.3.4-0071e3?style=flat-square)](#버전-기록)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 
 <br/>
@@ -266,6 +266,7 @@ WebRTC 립싱크 아바타 3인 패널과 실시간 꼬리질문으로 실전 �
 
 | 버전 | 시점 | 주요 내용 |
 | :--- | :--- | :--- |
+| **0.3.4** | 2026-12 | 더보기 카드를 기업 카드와 같은 구성(이름·보조 정보·수치)으로 통일 |
 | **0.3.3** | 2026-12 | 기업 선택 화면: 상위 5개 카드와 더보기 카드를 한 격자(6칸)로 배치 |
 | **0.3.2** | 2026-12 | 하는 일 기준 10개 직무 분류(경영·사무·법무, 공공·행정, 고객서비스 등), 기업 검색·규모순 상위 5개·더보기, 크리에이티브 후기 포함 1,984건 |
 | **0.3.1** | 2026-12 | 직무 대분류 7개 → 10개(금융·은행, 공공기관·공무원, 서비스·항공 분리), 회사 목록 1,000건 제한 수정 |

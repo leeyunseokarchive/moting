@@ -295,16 +295,18 @@ export function CompanyStep({
                   type="button"
                   aria-expanded={open}
                   onClick={() => setMore(!open)}
-                  className="choice items-center justify-center gap-1.5 text-center"
+                  className="choice"
                   style={{ animationDelay: `${Math.min(shown.length + (withCustom ? 1 : 0), 10) * 35}ms` }}
                 >
-                  <span className="inline-flex items-center gap-2 text-[15px] font-semibold text-ink">
-                    <span aria-hidden className="grid size-7 place-items-center rounded-full bg-accent-soft text-accent">
-                      <CaretDown size={14} weight="bold" className={`transition-transform duration-[var(--dur-base)] ${open ? "rotate-180" : ""}`} />
+                  {/* 회사 카드와 같은 3줄 구성(이름 · 보조 정보 · 파란 수치) */}
+                  <span className="block min-w-0">
+                    <span className="block text-[16px] font-semibold text-ink">{open ? "접기" : "더보기"}</span>
+                    <span className="mt-0.5 block truncate text-[13px] text-ink-2">{open ? "상위 5곳만 보기" : "혹은 직접 입력"}</span>
+                    <span className="tabular mt-3 inline-flex items-center gap-1 text-[13px] font-medium text-accent">
+                      {open ? "목록 접기" : `${rest.length}곳 더`}
+                      <CaretDown size={13} weight="bold" className={`transition-transform duration-[var(--dur-base)] ${open ? "rotate-180" : ""}`} />
                     </span>
-                    {open ? "접기" : "더보기"}
                   </span>
-                  {!open && <span className="tabular text-[13px] text-ink-2">{rest.length}곳 더</span>}
                 </button>
               ) : null
             }
