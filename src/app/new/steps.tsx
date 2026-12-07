@@ -66,6 +66,7 @@ function RadioCards<T extends string>({
   onChange,
   className,
   render,
+  after,
 }: {
   label: string;
   value: T | "";
@@ -73,6 +74,8 @@ function RadioCards<T extends string>({
   onChange: (v: T) => void;
   className: string;
   render: (v: T, checked: boolean) => ReactNode;
+  /** 같은 격자의 마지막 칸에 붙는 라디오가 아닌 요소(예: 더보기 카드) */
+  after?: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const current = options.indexOf(value as T);
@@ -119,6 +122,7 @@ function RadioCards<T extends string>({
           </button>
         );
       })}
+      {after}
     </div>
   );
 }
@@ -284,6 +288,26 @@ export function CompanyStep({
             options={[...shown.map((c) => c.company), ...(withCustom ? [CUSTOM] : [])]}
             onChange={choose}
             className="grid grid-cols-2 gap-3 sm:grid-cols-3"
+            after={
+              !q && rest.length > 0 ? (
+                // 접힌 상태에선 상위 5개 다음 6번째 칸, 펼친 상태에선 맨 끝 칸에 놓여 격자를 채운다
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => setMore(!open)}
+                  className="choice items-center justify-center gap-1.5 text-center"
+                  style={{ animationDelay: `${Math.min(shown.length + (withCustom ? 1 : 0), 10) * 35}ms` }}
+                >
+                  <span className="inline-flex items-center gap-2 text-[15px] font-semibold text-ink">
+                    <span aria-hidden className="grid size-7 place-items-center rounded-full bg-accent-soft text-accent">
+                      <CaretDown size={14} weight="bold" className={`transition-transform duration-[var(--dur-base)] ${open ? "rotate-180" : ""}`} />
+                    </span>
+                    {open ? "접기" : "더보기"}
+                  </span>
+                  {!open && <span className="tabular text-[13px] text-ink-2">{rest.length}곳 더</span>}
+                </button>
+              ) : null
+            }
             render={(name) => {
               const c = byName.get(name);
               if (!c)
@@ -312,19 +336,6 @@ export function CompanyStep({
               );
             }}
           />
-          {!q && rest.length > 0 && (
-            <div className="flex justify-center">
-              <button
-                type="button"
-                aria-expanded={open}
-                onClick={() => setMore(!open)}
-                className="chip inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-white px-5 text-[15px] font-medium text-ink shadow-[var(--shadow-card)]"
-              >
-                {open ? "접기" : `더보기 · ${rest.length}곳`}
-                <CaretDown size={14} weight="bold" className={`transition-transform duration-[var(--dur-base)] ${open ? "rotate-180" : ""}`} />
-              </button>
-            </div>
-          )}
         </>
       )}
 

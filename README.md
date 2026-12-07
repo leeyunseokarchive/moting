@@ -14,7 +14,7 @@
 [![Google Gemini](https://img.shields.io/badge/Google_Gemini-3.8_Flash-8E75B2?style=flat-square&logo=googlebard&logoColor=white)](https://ai.google.dev/)
 [![Deepgram](https://img.shields.io/badge/Deepgram-Nova--3-13EF93?style=flat-square&logo=deepgram&logoColor=black)](https://deepgram.com/)
 [![Simli](https://img.shields.io/badge/Simli-Trinity--2_WebRTC-FF4081?style=flat-square)](https://simli.com/)
-[![Version](https://img.shields.io/badge/version-0.3.2-0071e3?style=flat-square)](#버전-기록)
+[![Version](https://img.shields.io/badge/version-0.3.3-0071e3?style=flat-square)](#버전-기록)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 
 <br/>
@@ -83,7 +83,7 @@ WebRTC 립싱크 아바타 3인 패널과 실시간 꼬리질문으로 실전 �
 ### 1. 단계형 면접장 입력 (`/new`)
 - **시작**: 채용공고가 있으면 링크·파일·붙여넣기로 넣고 바로 자료 단계로. 회사·직무·자격요건·전형을 공고에서 읽음. 없으면 직무→기업 순서로 선택
 - **직무 선택**: 하는 일 기준 10개 직무 대분류 카드(IT·연구개발·생산·품질·경영·사무·법무·공공·행정·금융·보험·영업·마케팅·고객서비스·보건·복지·교육·크리에이티브). 한 기관의 여러 직무는 각 분류에 따로 나옴. 후기 데이터가 없는 직무도 대분류의 핵심 평가 역량으로 질문을 설계
-- **기업 선택**: 검색바, 규모 순(대기업 → 공기업 → 그 밖) 상위 5개 기업 카드, 더보기(나머지 기업·전형 정보만 있는 기관·다른 회사 직접 입력), 세부 직무(선택), 기업 없이 직무 면접만
+- **기업 선택**: 검색바, 규모 순(대기업 → 공기업 → 그 밖) 상위 5개 기업 카드와 6번째 칸의 더보기(나머지 기업·전형 정보만 있는 기관·다른 회사 직접 입력), 세부 직무(선택), 기업 없이 직무 면접만
 - **나를 표현하는 자료**: 자소서·이력서·포트폴리오·안내 메일·면접 후기를 한 칸에 (PDF, DOCX, HWP, HWPX 최대 4개). 자료가 없으면 건너뛰고, 자소서가 없으면 자소서 검증 질문을 만들지 않음
 
 ### 2. 면접장 요약 & 세부 설정 (`/setup/[id]`)
@@ -266,6 +266,7 @@ WebRTC 립싱크 아바타 3인 패널과 실시간 꼬리질문으로 실전 �
 
 | 버전 | 시점 | 주요 내용 |
 | :--- | :--- | :--- |
+| **0.3.3** | 2026-12 | 기업 선택 화면: 상위 5개 카드와 더보기 카드를 한 격자(6칸)로 배치 |
 | **0.3.2** | 2026-12 | 하는 일 기준 10개 직무 분류(경영·사무·법무, 공공·행정, 고객서비스 등), 기업 검색·규모순 상위 5개·더보기, 크리에이티브 후기 포함 1,984건 |
 | **0.3.1** | 2026-12 | 직무 대분류 7개 → 10개(금융·은행, 공공기관·공무원, 서비스·항공 분리), 회사 목록 1,000건 제한 수정 |
 | **0.3.0** | 2026-12 | 공고 우선 시작·단계형 입력(직무 7대분류·기업 카드·자료 한 칸), 자연스러운 말 차례·맞장구·재질문, 구어체 공정 채점·전달 안정감·모범 답안 2종, 전 화면 모션, 데이터셋 1,642건(9개 직종) |
