@@ -26,4 +26,12 @@ describe("companiesFor", () => {
     const list = [r("a", "토스", "개발"), r("b", "라인", "개발")];
     expect(companiesFor(list, "it").map((c) => c.company)).toEqual(["라인", "토스"]);
   });
+  it("전형 정보만 있는 회사는 후기 있는 회사 뒤에, 이름이 겹치면 빼고 붙인다", () => {
+    const only = (company: string) => ({ company, reviewCount: 0, industry: "", companyType: "공기업" });
+    expect(companiesFor(reviews, "it", [only("경찰청"), only("NAVER 네이버")]).map((c) => [c.company, c.reviewCount])).toEqual([
+      ["네이버", 3],
+      ["카카오", 1],
+      ["경찰청", 0],
+    ]);
+  });
 });

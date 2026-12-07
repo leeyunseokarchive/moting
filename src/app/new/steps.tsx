@@ -1,10 +1,37 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Check, FileArrowUp, FileText, LinkSimple, PencilSimple, X } from "@phosphor-icons/react";
+import {
+  Briefcase,
+  Check,
+  Code,
+  Compass,
+  Factory,
+  FileArrowUp,
+  FileText,
+  Flask,
+  HandHeart,
+  Handshake,
+  LinkSimple,
+  PenNib,
+  PencilSimple,
+  X,
+  type Icon,
+} from "@phosphor-icons/react";
+import { Spinner } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/controls";
 import { JOB_CATEGORIES, type JobCategoryId } from "@/lib/jobs";
 import type { CompanyOption } from "@/lib/companies";
+
+const JOB_ICON: Record<JobCategoryId, Icon> = {
+  office: Briefcase,
+  sales: Handshake,
+  it: Code,
+  rnd: Flask,
+  production: Factory,
+  creative: PenNib,
+  care: HandHeart,
+};
 
 export type DocMode = "url" | "file" | "text";
 export type DocInput = { mode: DocMode; url: string; text: string; file: File | null };
@@ -116,19 +143,29 @@ export function JobStep({
         value={category ?? ""}
         options={JOB_CATEGORIES.map((c) => c.id)}
         onChange={onCategory}
-        className="grid gap-3 sm:grid-cols-2"
-        render={(id) => {
+        // 선택은 테두리와 아이콘 타일 색으로 보인다(체크 표시는 .job-cards에서 숨김)
+        className="job-cards grid gap-3 sm:grid-cols-2"
+        render={(id, checked) => {
           const c = JOB_CATEGORIES.find((x) => x.id === id)!;
+          const JobIcon = JOB_ICON[id];
           return (
-            <span className="block pr-8">
-              <span className="block text-[17px] font-semibold text-ink">{c.label}</span>
-              <span className="mt-0.5 block text-[14px] text-ink-2">{c.type}</span>
-              <span className="mt-3 flex flex-wrap gap-1.5">
-                {c.competencies.slice(0, 2).map((k) => (
-                  <span key={k} className="rounded-full bg-canvas px-2.5 py-1 text-[13px] text-ink-2">
-                    {k}
-                  </span>
-                ))}
+            <span className="flex items-center gap-4">
+              <span className="min-w-0 flex-1">
+                <span className="block break-keep text-[17px] font-semibold text-ink">{c.label}</span>
+                <span className="mt-2.5 flex flex-wrap gap-1.5">
+                  {c.examples.map((k) => (
+                    <span key={k} className="rounded-full bg-canvas px-2.5 py-1 text-[13px] text-ink-2">
+                      {k}
+                    </span>
+                  ))}
+                </span>
+              </span>
+              <span
+                aria-hidden
+                data-checked={checked}
+                className="job-tile grid size-14 shrink-0 place-items-center rounded-[var(--radius-md)] bg-accent-soft text-accent"
+              >
+                <JobIcon size={30} weight="duotone" />
               </span>
             </span>
           );
@@ -158,18 +195,14 @@ export function CompanyStep({
   category,
   pick,
   onPick,
-  customName,
-  onCustomName,
-  posting,
-  onPosting,
+  custom,
+  onCustom,
 }: {
   category: JobCategoryId;
   pick: string;
   onPick: (v: string) => void;
-  customName: string;
-  onCustomName: (v: string) => void;
-  posting: DocInput;
-  onPosting: (patch: Partial<DocInput>) => void;
+  custom: CustomCompany;
+  onCustom: (patch: Partial<CustomCompany>) => void;
 }) {
   const [data, setData] = useState<Companies>({ category, list: null, error: false });
   useEffect(() => {
@@ -190,10 +223,24 @@ export function CompanyStep({
   return (
     <div className="space-y-6">
       {loading ? (
-        <div aria-busy className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="회사 목록을 불러오는 중">
-          {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="h-[92px] animate-pulse rounded-[var(--radius-lg)] bg-white/70 shadow-[var(--shadow-card)]" />
-          ))}
+        <div role="status" aria-busy className="space-y-3">
+          <p className="fade flex items-center gap-2 text-[14px] text-ink-2">
+            <Spinner className="size-3.5 border-[1.5px] text-accent" />
+            면접 후기가 있는 회사를 찾고 있어요
+          </p>
+          <div aria-hidden className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {Array.from({ length: 6 }, (_, i) => (
+              <div
+                key={i}
+                className="choice pointer-events-none min-h-[92px] gap-2.5"
+                style={{ animationDelay: `${i * 35}ms` }}
+              >
+                <span className="skeleton-bar block h-4 w-[62%] rounded-full" />
+                <span className="skeleton-bar block h-3 w-[44%] rounded-full" />
+                <span className="skeleton-bar mt-1.5 block h-3 w-[30%] rounded-full" />
+              </div>
+            ))}
+          </div>
         </div>
       ) : (
         <>
@@ -201,7 +248,7 @@ export function CompanyStep({
             <p className="fade rounded-[var(--radius-md)] bg-white/60 px-4 py-3 text-[15px] text-ink-2">
               {data.error
                 ? "회사 목록을 불러오지 못했어요. 회사를 직접 입력하거나 건너뛰세요"
-                : "아직 이 직무의 면접 후기가 없어요. 회사를 직접 입력하거나 건너뛰세요"}
+                : "아직 이 직무의 면접 정보가 없어요. 회사를 직접 입력하거나 건너뛰세요"}
             </p>
           )}
           <RadioCards
@@ -227,7 +274,11 @@ export function CompanyStep({
                   <span className="mt-0.5 block truncate text-[13px] text-ink-2">
                     {[c.industry, c.companyType].filter(Boolean).join(" · ") || " "}
                   </span>
-                  <span className="tabular mt-3 block text-[13px] font-medium text-accent">후기 {c.reviewCount}개</span>
+                  {c.reviewCount > 0 ? (
+                    <span className="tabular mt-3 block text-[13px] font-medium text-accent">후기 {c.reviewCount}개</span>
+                  ) : (
+                    <span className="mt-3 block text-[13px] font-medium text-ink-2">전형 정보만</span>
+                  )}
                 </span>
               );
             }}
@@ -236,60 +287,190 @@ export function CompanyStep({
       )}
 
       {pick === CUSTOM && (
-        <div className="rise space-y-5 rounded-[var(--radius-lg)] bg-white p-6 shadow-[var(--shadow-card)]">
+        <div className="rise space-y-6 rounded-[var(--radius-lg)] bg-white p-6 shadow-[var(--shadow-card)]">
           <label className="block space-y-1.5">
             <span className="block text-[14px] font-medium text-ink-2">회사명</span>
             <input
-              value={customName}
-              onChange={(e) => onCustomName(e.target.value)}
+              value={custom.name}
+              onChange={(e) => onCustom({ name: e.target.value })}
               placeholder="예) 네이버"
               autoComplete="organization"
               className="field h-12 rounded-[var(--radius-md)] px-4 text-[16px]"
             />
           </label>
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[14px] font-medium text-ink-2">
-                채용공고 <span className="font-normal text-ink-2">(선택)</span>
+          <Chips label="분야" options={INDUSTRIES} value={custom.industry} onChange={(industry) => onCustom({ industry })} />
+          <Chips label="규모" options={SIZES} value={custom.size} onChange={(size) => onCustom({ size })} />
+          <p className="text-[13px] text-ink-2">분야와 규모를 고르면 후기가 없는 회사도 비슷한 회사의 면접 후기로 면접장을 꾸립니다.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export type CustomCompany = { name: string; industry: string; size: string };
+
+/** 칩 값은 후기 데이터의 업종 표기(부분 일치로 묶임), 이름은 사용자가 아는 말 */
+const INDUSTRIES = [
+  { label: "전자·반도체", value: "전자·반도체" },
+  { label: "IT·인터넷", value: "인터넷" },
+  { label: "게임", value: "게임" },
+  { label: "은행·금융", value: "은행" },
+  { label: "자동차", value: "자동차" },
+  { label: "화학·에너지", value: "화학" },
+  { label: "철강·소재", value: "철강" },
+  { label: "식품·유통", value: "식품" },
+  { label: "화장품·생활용품", value: "화장품" },
+  { label: "항공", value: "항공" },
+  { label: "병원·의료", value: "병원" },
+];
+
+/** 앱 기업 유형에는 중소기업이 없어 기타로 보낸다 */
+export const SIZES = [
+  { label: "대기업", value: "대기업" },
+  { label: "중견기업", value: "중견기업" },
+  { label: "중소기업", value: "기타" },
+  { label: "공기업", value: "공기업" },
+  { label: "스타트업", value: "스타트업" },
+  { label: "외국계", value: "외국계" },
+];
+
+/** 하나만 고르는 선택 칩(다시 누르면 해제). 고르지 않아도 된다. */
+function Chips({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { label: string; value: string }[];
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-[14px] font-medium text-ink-2">
+        {label} <span className="font-normal">(선택)</span>
+      </legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map((o) => {
+          const on = o.value === value;
+          return (
+            <button
+              key={o.label}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onChange(on ? "" : o.value)}
+              className={`chip min-h-11 cursor-pointer rounded-full px-4 text-[15px] font-medium ${
+                on ? "bg-accent text-white" : "bg-canvas text-ink-2 hover:text-ink"
+              }`}
+            >
+              {o.label}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+export type Route = "posting" | "pick";
+
+/** 첫 화면: 공고가 있으면 공고만 받고, 없으면 직무·기업을 고르는 길로 보낸다 */
+export function StartStep({
+  route,
+  onRoute,
+  posting,
+  onPosting,
+}: {
+  route: Route | null;
+  onRoute: (r: Route) => void;
+  posting: DocInput;
+  onPosting: (patch: Partial<DocInput>) => void;
+}) {
+  // 좁은 화면에서는 공고 칸이 카드 아래 화면 밖에 생긴다. 처음 고를 때 한 번만 보이게 끌어온다.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const shown = useRef(route === "posting");
+  useEffect(() => {
+    if (route !== "posting" || shown.current) return;
+    shown.current = true;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    panelRef.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+  }, [route]);
+
+  const ROUTES: Record<Route, { title: string; desc: string; icon: Icon }> = {
+    posting: { title: "채용공고가 있어요", desc: "링크, 파일, 붙여넣기 중 편한 방법으로 넣어 주세요", icon: FileText },
+    pick: { title: "공고 없이 시작할게요", desc: "직무와 회사를 직접 고릅니다", icon: Compass },
+  };
+
+  return (
+    <div className="space-y-6">
+      <RadioCards
+        label="시작 방법"
+        value={route ?? ""}
+        options={["posting", "pick"] as const}
+        onChange={onRoute}
+        className="job-cards grid gap-3 sm:grid-cols-2"
+        render={(r, checked) => {
+          const { title, desc, icon: RouteIcon } = ROUTES[r];
+          return (
+            <span className="flex items-center gap-4">
+              <span className="min-w-0 flex-1">
+                <span className="block break-keep text-[17px] font-semibold text-ink">{title}</span>
+                <span className="mt-1 block break-keep text-[14px] text-ink-2">{desc}</span>
               </span>
-              <Segmented
-                label="채용공고 입력 방식"
-                value={posting.mode}
-                onChange={(mode) => onPosting({ mode })}
-                options={[
-                  { value: "url", label: "URL" },
-                  { value: "file", label: "파일" },
-                  { value: "text", label: "직접 입력" },
-                ]}
+              <span
+                aria-hidden
+                data-checked={checked}
+                className="job-tile grid size-14 shrink-0 place-items-center rounded-[var(--radius-md)] bg-accent-soft text-accent"
+              >
+                <RouteIcon size={30} weight="duotone" />
+              </span>
+            </span>
+          );
+        }}
+      />
+
+      {route === "posting" && (
+        <div ref={panelRef} className="rise scroll-mb-6 space-y-3 rounded-[var(--radius-lg)] bg-white p-6 shadow-[var(--shadow-card)]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[14px] font-medium text-ink-2">채용공고</span>
+            <Segmented
+              label="채용공고 입력 방식"
+              value={posting.mode}
+              onChange={(mode) => onPosting({ mode })}
+              options={[
+                { value: "url", label: "링크" },
+                { value: "file", label: "파일" },
+                { value: "text", label: "붙여넣기" },
+              ]}
+            />
+          </div>
+          {posting.mode === "url" && (
+            <div className="relative flex items-center">
+              <LinkSimple size={18} className="pointer-events-none absolute left-4 text-ink-3" />
+              <input
+                type="url"
+                aria-label="채용공고 링크"
+                value={posting.url}
+                onChange={(e) => onPosting({ url: e.target.value })}
+                placeholder="https://www.wanted.co.kr/wd/..."
+                className="field h-12 rounded-[var(--radius-md)] pl-11 pr-4 text-[16px]"
               />
             </div>
-            {posting.mode === "url" && (
-              <div className="relative flex items-center">
-                <LinkSimple size={18} className="pointer-events-none absolute left-4 text-ink-3" />
-                <input
-                  type="url"
-                  aria-label="채용공고 URL"
-                  value={posting.url}
-                  onChange={(e) => onPosting({ url: e.target.value })}
-                  placeholder="https://www.wanted.co.kr/wd/..."
-                  className="field h-12 rounded-[var(--radius-md)] pl-11 pr-4 text-[16px]"
-                />
-              </div>
-            )}
-            {posting.mode === "file" && (
-              <FileDrop files={posting.file ? [posting.file] : []} onFiles={(f) => onPosting({ file: f[0] ?? null })} max={1} />
-            )}
-            {posting.mode === "text" && (
-              <textarea
-                aria-label="채용공고 내용"
-                value={posting.text}
-                onChange={(e) => onPosting({ text: e.target.value })}
-                placeholder="예) [네이버] 2026 신입 백엔드 개발자 공개채용..."
-                className="field block h-36 rounded-[var(--radius-md)] p-4 text-[16px]"
-              />
-            )}
-            <p className="text-[13px] text-ink-2">공고가 있으면 자격요건과 전형을 읽어 질문에 반영합니다.</p>
-          </div>
+          )}
+          {posting.mode === "file" && (
+            <FileDrop files={posting.file ? [posting.file] : []} onFiles={(f) => onPosting({ file: f[0] ?? null })} max={1} />
+          )}
+          {posting.mode === "text" && (
+            <textarea
+              aria-label="채용공고 내용"
+              value={posting.text}
+              onChange={(e) => onPosting({ text: e.target.value })}
+              placeholder="예) [네이버] 2026 신입 백엔드 개발자 공개채용..."
+              className="field block h-36 rounded-[var(--radius-md)] p-4 text-[16px]"
+            />
+          )}
+          <p className="text-[13px] text-ink-2">공고에서 회사, 직무, 자격요건, 전형을 읽어 면접장을 꾸립니다. 직무와 회사는 따로 고르지 않아도 됩니다.</p>
         </div>
       )}
     </div>

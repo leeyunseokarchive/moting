@@ -1,7 +1,8 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
-import { IT_RE, classifyJob, isJobCategory } from "../jobs";
+import { IT_RE, categoryOfFamily, classifyJob, isJobCategory, type JobCategoryId } from "../jobs";
+import type { CompanyOption } from "../companies";
 import type { Review } from "../types";
 import { clamp, sameName } from "../util";
 import { COMPANY_TALENT, type CompanyTalent } from "./company-talent";
@@ -19,6 +20,10 @@ export type RawReview = {
   company: string;
   job: string;
   job_category?: string;
+  /** 2차 데이터부터: 데이터 팀 직종, 기업 유형(앱 companyType enum과 같은 값), 업종 */
+  job_family?: string;
+  company_type?: string;
+  industry?: string;
   stage: string | null;
   format: { interviewers: number | null; duration_min: number | null; mode: string | null; coding_test: boolean | null; notes: string };
   questions: string[];
@@ -30,6 +35,8 @@ export type RawReview = {
 
 export type CompanyProfile = {
   company: string;
+  /** 후기가 없는 기관을 회사 카드에 넣을 때 쓰는 대분류 */
+  jobCategory: JobCategoryId | null;
   companyType: string;
   industry: string;
   stages: { name: string; format: string | null; notes: string | null }[];
@@ -63,19 +70,39 @@ function once<T>(load: () => T): () => T {
   return () => (value ??= load());
 }
 
-const profiles = once<CompanyProfile[]>(() => {
-  const raw = JSON.parse(fs.readFileSync(path.join(ROOT, "company_profiles.json"), "utf8")) as {
-    companies: Omit<CompanyProfile, "talent">[];
-    alternates: Omit<CompanyProfile, "talent">[];
-  };
-  return [...raw.companies, ...raw.alternates].map((p) => ({
-    ...p,
-    talent: COMPANY_TALENT.find((t) => sameName(t.company, p.company)) ?? null,
-  }));
-});
+type RawProfile = Omit<CompanyProfile, "talent" | "jobCategory" | "industry"> & {
+  industry: string | null;
+  job?: string;
+  job_family?: string;
+};
 
-export function companyProfile(company: string): CompanyProfile | null {
-  return profiles().find((p) => sameName(p.company, company)) ?? null;
+/** 1차 company_profiles.json이 먼저라 같은 회사가 2차 파일에도 있으면 1차 것을 쓴다. */
+const PROFILE_FILES = ["company_profiles.json", "company_profiles_public.json", "company_profiles_civil.json", "company_profiles_private.json"];
+
+const profiles = once<CompanyProfile[]>(() =>
+  PROFILE_FILES.flatMap((file) => {
+    const raw = JSON.parse(fs.readFileSync(path.join(ROOT, file), "utf8")) as { companies: RawProfile[]; alternates?: RawProfile[] };
+    return [...raw.companies, ...(raw.alternates ?? [])];
+  }).map(({ job, job_family, ...p }) => ({
+    ...p,
+    industry: p.industry ?? "",
+    jobCategory: categoryOfFamily(job_family, `${job ?? ""} ${p.company}`),
+    talent: COMPANY_TALENT.find((t) => sameName(t.company, p.company)) ?? null,
+  })),
+);
+
+/** 후기 없이 전형 정보만 있는 기관도 회사 카드에 보이도록 대분류별 프로필 목록을 준다. */
+export function profileCompanies(category: JobCategoryId): CompanyOption[] {
+  // 1차 프로필에 가려진 2차 중복(KISA·한전KDN 등)과 같은 이름의 두 번째 공고는 뺀다. companyProfile()이 어차피 앞의 것을 돌려준다.
+  return profiles()
+    .filter((p) => p.jobCategory === category && companyProfile(p.company, category) === p)
+    .map((p) => ({ company: p.company, reviewCount: 0, industry: p.industry, companyType: p.companyType }));
+}
+
+/** 같은 기관에 직종별 프로필이 여럿이면(병원의 사무·간호 등) 대분류가 맞는 것을, 대분류 없는 1차 프로필은 늘 먼저 고른다. */
+export function companyProfile(company: string, category?: JobCategoryId | null): CompanyProfile | null {
+  const found = profiles().filter((p) => sameName(p.company, company));
+  return found.find((p) => !category || p.jobCategory === null || p.jobCategory === category) ?? found[0] ?? null;
 }
 
 function formatText({ interviewers, duration_min, mode, coding_test, notes }: RawReview["format"]): string {
@@ -91,14 +118,17 @@ function formatText({ interviewers, duration_min, mode, coding_test, notes }: Ra
 }
 
 export function reviewFromRaw(r: RawReview): Review {
-    const profile = companyProfile(r.company);
+    const jobCategory =
+      (r.job_category && isJobCategory(r.job_category) ? r.job_category : (categoryOfFamily(r.job_family, r.job) ?? classifyJob(r.job))) ??
+      undefined;
+    const profile = companyProfile(r.company, jobCategory);
     return {
       id: `dataset_${r.id}`,
       company: profile?.company ?? r.company,
       job: r.job,
-      jobCategory: (r.job_category && isJobCategory(r.job_category) ? r.job_category : classifyJob(r.job)) ?? undefined,
-      industry: profile?.industry ?? "",
-      companyType: profile?.companyType ?? "기타",
+      jobCategory,
+      industry: r.industry ?? profile?.industry ?? "",
+      companyType: r.company_type ?? profile?.companyType ?? "기타",
       stage: r.stage ?? "",
       format: formatText(r.format),
       interviewerCount: clamp(r.format.interviewers ?? 2, 1, 5),

@@ -32,6 +32,7 @@ import { createStt } from "@/client/stt";
 import { AvatarManager } from "@/client/avatar/simli";
 import { FaceTracker } from "@/client/vision/face";
 import { InterviewEngine, type EnginePhase, type EngineView } from "@/client/interview/engine";
+import { GradingOverlay } from "./grading-overlay";
 import type { WaitMotion } from "@/lib/types";
 
 type Stage = "check" | "entering" | "room";
@@ -810,6 +811,9 @@ function InterviewInner() {
           </div>
         </div>
       </footer>
+
+      {/* 면접이 끝나면 보고서로 넘어갈 때까지 면접장을 덮는다 */}
+      {(phase === "finishing" || phase === "ended") && <GradingOverlay />}
 
       {/* 중도 퇴장 확인 모달 */}
       {confirmExit && (

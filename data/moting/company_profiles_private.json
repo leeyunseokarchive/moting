@@ -1,0 +1,103 @@
+{
+ "version": "2.0-draft",
+ "generated_at": "2026-11-30T13:42:32+09:00",
+ "note": "민간 기업 2차 전형 프로필(G3 조사, _workspace/08_G3_private_companies.md). allowed 판정 소스만. 현대자동차(약관 미확인)·CJ·현대모비스(약관 blocked) 등은 사용자 결정 후 추가.",
+ "companies": [
+  {
+   "company": "롯데쇼핑",
+   "category": "large",
+   "companyType": "대기업",
+   "industry": "유통",
+   "job": "신입(영업·MD·경영지원 등 그룹 공통 전형)",
+   "job_family": "sales_marketing",
+   "stages": [
+    {
+     "name": "입사지원",
+     "format": null,
+     "notes": null
+    },
+    {
+     "name": "서류전형",
+     "format": "서류 평가",
+     "notes": "미션·비전 공감과 핵심가치 부합 여부, 기재사항 사실 여부"
+    },
+    {
+     "name": "L-TAB",
+     "format": "필기(인적성)",
+     "notes": "조직적합진단(성격·가치관과 롯데 문화 부합) + 직무적합진단(직무 기초역량)"
+    },
+    {
+     "name": "면접전형",
+     "format": "ONE-STOP 복합 면접",
+     "notes": "하루에 역량면접·임원면접·PT면접·GD(집단토론)면접·외국어 평가 등을 진행. 유형은 계열사·직무별로 다름. 역량·가치관·발전 가능성 종합 심사"
+    },
+    {
+     "name": "최종합격",
+     "format": null,
+     "notes": "면접 후 건강검진"
+    }
+   ],
+   "interviewerCount": null,
+   "evaluation_points": [
+    "역량",
+    "가치관",
+    "발전 가능성",
+    "조직적합(핵심가치 부합)"
+   ],
+   "facts": [
+    {
+     "text": "롯데그룹 신입 전형은 입사지원 → 서류전형 → L-TAB → 면접전형 → 최종합격 5단계이며 면접 후 건강검진이 있다.",
+     "source_url": "https://recruit.lotte.co.kr/apply/procedure",
+     "checked_at": "2026-11-30",
+     "source_id": "corp-lotte-recruit"
+    },
+    {
+     "text": "L-TAB(LOTTE Talent Assessment Battery)은 조직적합진단과 직무적합진단으로 구성된다.",
+     "source_url": "https://recruit.lotte.co.kr/apply/procedure",
+     "checked_at": "2026-11-30",
+     "source_id": "corp-lotte-recruit"
+    },
+    {
+     "text": "면접전형은 하루 동안 ONE-STOP으로 역량면접, 임원면접, PT면접, GD면접, 외국어 평가 등을 진행하며 계열사·직무별로 유형이 다르다.",
+     "source_url": "https://recruit.lotte.co.kr/apply/procedure",
+     "checked_at": "2026-11-30",
+     "source_id": "corp-lotte-recruit"
+    },
+    {
+     "text": "인턴 전형은 서류 → L-TAB(조직적합진단, 온라인) → 면접 → 8주 인턴실습 → 실습 기반 최종면접 순서다.",
+     "source_url": "https://recruit.lotte.co.kr/apply/procedure",
+     "checked_at": "2026-11-30",
+     "source_id": "corp-lotte-recruit"
+    },
+    {
+     "text": "경력 전형은 서류 → LIST(LOTTE Inclination Suitability Test) → 면접 → 최종합격 순서다.",
+     "source_url": "https://recruit.lotte.co.kr/apply/procedure",
+     "checked_at": "2026-11-30",
+     "source_id": "corp-lotte-recruit"
+    }
+   ],
+   "gaps": [
+    "롯데쇼핑 고유 전형(그룹 공통 안내만 있음)",
+    "면접관 수·면접 시간",
+    "면접 분위기·압박 강도(공식 출처에 원래 없음)",
+    "페이지에 2020년 수정 흔적 → 최신성 주의"
+   ],
+   "source_status": "allowed(corp-lotte-recruit [eval, serve], 약관에 수집·상업 이용 제한 없음, robots 없음). 사실 재서술만",
+   "company_type_note": "롯데그룹 통합 채용 안내. 롯데쇼핑 외 계열사에도 같은 전형 적용"
+  }
+ ],
+ "pending": [
+  {
+   "company": "현대자동차",
+   "reason": "talent.hyundai.com 전형 5단계는 정적이나 약관 JS 렌더링으로 미확인(사용자 브라우저 확인 시 추가)"
+  },
+  {
+   "company": "현대모비스",
+   "reason": "약관 제10조 영리·복제 금지 → blocked(적용 범위 모호, 사용자 결정)"
+  },
+  {
+   "company": "CJ제일제당",
+   "reason": "약관 제7조③6·제10조③2 상업적 이용 금지 → blocked(원문 대조 권장)"
+  }
+ ]
+}

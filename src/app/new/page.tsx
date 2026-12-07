@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, Lightbulb, Sparkle } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowRight, Check, Sparkle } from "@phosphor-icons/react";
 import { TopBar } from "@/components/ui/top-bar";
 import { Button, Spinner } from "@/components/ui/button";
 import { Card, Notice } from "@/components/ui/controls";
+import { LoadingTips } from "@/components/ui/loading-tips";
 import { createSession, type CreateStep } from "@/client/api";
 import type { JobCategoryId } from "@/lib/jobs";
-import { CUSTOM, CompanyStep, JobStep, MaterialStep, blank, filled, type DocInput } from "./steps";
+import { CUSTOM, CompanyStep, JobStep, MaterialStep, StartStep, blank, filled, type CustomCompany, type DocInput, type Route } from "./steps";
 
 const SAMPLE_POSTING = `[네이버] 2026 신입 백엔드 개발자 공개채용 (검색·추천 플랫폼)
 - 담당업무: 대규모 검색 트래픽을 처리하는 API 서버 설계·개발, 캐시 계층 최적화, 장애 대응 자동화
@@ -48,39 +49,40 @@ const STEP_LABELS: Record<CreateStep, string> = {
   setup: "면접관 역할 분담과 질문 설계도를 조립하고 있습니다",
 };
 
-const LOADING_TIPS = [
-  "첫 문장에 결론을 먼저 말하면(두괄식) 면접관이 핵심을 놓치지 않습니다.",
-  "자소서에 적은 수치(예: 응답속도 50% 개선)는 측정 도구와 환경을 함께 답할 준비를 해두세요.",
-  "다대일 면접에서는 질문한 면접관을 주로 보되, 마무리할 때 다른 면접관에게도 시선을 나눠주세요.",
-  "압박 질문은 공격이 아니라 논리적 근거를 확인하려는 신호입니다. 짧고 침착하게 사실부터 답하세요.",
-  "'열심히', '최대한' 같은 모호한 부사 대신 본인이 직접 수행한 행동과 결과 수치를 말씀해 보세요.",
-  "모르는 개념이 나오면 아는 척하기보다, 아는 범위까지 솔직히 말하고 유사한 해결 경험을 덧붙이세요.",
-  "1분 자기소개는 이력서 요약이 아니라 '이번 직무에서 가장 먼저 꺼내고 싶은 무기 1가지'에 집중하세요.",
-];
+type Step = "start" | "job" | "company" | "material" | "build";
 
-type Step = 0 | 1 | 2 | 3;
+/** 이동 방향(애니메이션)을 정하는 전체 순서 */
+const ORDER: Step[] = ["start", "job", "company", "material", "build"];
+/** 공고가 있으면 회사·직무를 공고에서 읽으므로 고르는 단계를 건너뛴다 */
+const PATHS: Record<Route, Step[]> = { posting: ["start", "material"], pick: ["start", "job", "company", "material"] };
 
-const STEPS = [
-  { name: "직무", title: "어떤 직무로 면접을 볼까요?", lead: "직무마다 평가하는 역량이 다릅니다. 고른 직무의 핵심 역량으로 질문을 설계합니다." },
-  { name: "기업", title: "어느 회사 면접을 준비하나요?", lead: "면접 후기가 쌓인 회사는 실제 질문 흐름에 맞춰 면접장을 꾸립니다." },
-  {
+const STEPS: Record<Exclude<Step, "build">, { name: string; title: string; lead: string }> = {
+  start: {
+    name: "시작",
+    title: "채용공고가 있나요?",
+    lead: "공고가 있으면 회사와 직무, 자격요건을 공고에서 읽어 바로 면접장을 꾸립니다. 없으면 직무와 회사를 골라 주세요.",
+  },
+  job: { name: "직무", title: "어떤 직무로 면접을 볼까요?", lead: "직무마다 평가하는 역량이 다릅니다. 고른 직무의 핵심 역량으로 질문을 설계합니다." },
+  company: { name: "기업", title: "어느 회사 면접을 준비하나요?", lead: "면접 후기가 쌓인 회사는 실제 질문 흐름에 맞춰 면접장을 꾸립니다." },
+  material: {
     name: "자료",
     title: "나를 보여 줄 자료를 넣어 주세요",
     lead: "자소서, 이력서, 경력기술서, 포트폴리오, 면접 안내 메일, 면접 후기 무엇이든 괜찮습니다. 내용을 읽고 알아서 구분합니다.",
   },
-] as const;
+};
 
 const CREATE_STEPS: CreateStep[] = ["upload", "parse", "match", "setup"];
 
 export default function NewSessionPage() {
   const router = useRouter();
-  const [step, setStep] = useState<Step>(0);
+  const [step, setStep] = useState<Step>("start");
+  const [route, setRoute] = useState<Route | null>(null);
   const [dir, setDir] = useState<"fwd" | "back">("fwd");
 
   const [category, setCategory] = useState<JobCategoryId | null>(null);
   const [jobDetail, setJobDetail] = useState("");
   const [pick, setPick] = useState("");
-  const [customName, setCustomName] = useState("");
+  const [custom, setCustom] = useState<CustomCompany>({ name: "", industry: "", size: "" });
   const [posting, setPosting] = useState<DocInput>(blank("url"));
   const [files, setFiles] = useState<File[]>([]);
   const [materialText, setMaterialText] = useState("");
@@ -88,16 +90,9 @@ export default function NewSessionPage() {
   const [progress, setProgress] = useState<CreateStep>("upload");
   const [matchDetail, setMatchDetail] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
-  const [tipIdx, setTipIdx] = useState(0);
 
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
-
-  useEffect(() => {
-    if (step !== 3) return;
-    const t = setInterval(() => setTipIdx((prev) => (prev + 1) % LOADING_TIPS.length), 3200);
-    return () => clearInterval(t);
-  }, [step]);
 
   // 단계가 바뀌면 새 제목으로 포커스를 옮겨 화면 읽기 프로그램과 키보드 사용자가 위치를 잃지 않게 한다
   useEffect(() => {
@@ -108,7 +103,7 @@ export default function NewSessionPage() {
 
   function go(to: Step) {
     moved.current = true;
-    setDir(to > step ? "fwd" : "back");
+    setDir(ORDER.indexOf(to) > ORDER.indexOf(step) ? "fwd" : "back");
     setStep(to);
   }
 
@@ -118,35 +113,41 @@ export default function NewSessionPage() {
     setCategory(id);
   }
 
-  const companyOk = pick !== "" && (pick !== CUSTOM || Boolean(customName.trim()) || filled(posting));
+  const path = PATHS[route ?? "pick"];
+  const at = path.indexOf(step);
+  const canNext =
+    step === "start" ? route === "pick" || (route === "posting" && filled(posting)) : step === "job" ? Boolean(category) : pick !== "" && (pick !== CUSTOM || Boolean(custom.name.trim()));
   const hasMaterial = files.length > 0 || Boolean(materialText.trim());
 
   function fillSample() {
-    setCategory("it");
-    setJobDetail("백엔드 개발자");
-    setPick(CUSTOM);
-    setCustomName("네이버");
+    setRoute("posting");
     setPosting({ ...blank("text"), text: SAMPLE_POSTING });
     setMaterialText([SAMPLE_COVER, SAMPLE_RESUME, SAMPLE_GUIDE].join("\n\n"));
     setError(null);
-    go(2);
+    go("material");
   }
 
   async function submit(withMaterial: boolean) {
-    if (!category || step === 3) return;
+    const byPosting = route === "posting";
+    if ((!byPosting && !category) || step === "build") return;
     setError(null);
     setProgress("upload");
     setMatchDetail(undefined);
-    go(3);
-    const custom = pick === CUSTOM;
+    go("build");
+    const isCustom = pick === CUSTOM;
     const postingValue = posting.mode === "file" ? posting.file : posting.mode === "url" ? posting.url : posting.text;
     try {
       const id = await createSession(
         {
-          jobCategory: category,
-          jobDetail,
-          company: custom ? customName : pick,
-          posting: custom && postingValue && filled(posting) ? { mode: posting.mode, value: postingValue } : undefined,
+          ...(byPosting
+            ? { posting: postingValue && filled(posting) ? { mode: posting.mode, value: postingValue } : undefined }
+            : {
+                jobCategory: category!,
+                jobDetail,
+                company: isCustom ? custom.name : pick,
+                industry: isCustom ? custom.industry : undefined,
+                companyType: isCustom ? custom.size : undefined,
+              }),
           materialText: withMaterial ? materialText : undefined,
           materialFiles: withMaterial ? files : undefined,
         },
@@ -158,12 +159,15 @@ export default function NewSessionPage() {
       router.push(`/setup/${id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "면접장을 만드는 중 문제가 발생했습니다");
-      go(2);
+      go("material");
     }
   }
 
   const activeIdx = CREATE_STEPS.indexOf(progress);
-  const meta = step === 3 ? null : STEPS[step];
+  const meta = step === "build" ? null : STEPS[step];
+  // 마지막 칸(면접장 확인)은 /setup 화면이다
+  const total = path.length + 1;
+  const shownAt = step === "build" ? path.length : at + 1;
 
   return (
     // 드롭 영역을 벗어나 놓아도 브라우저가 파일을 열어 입력을 날리지 않게 막는다
@@ -171,11 +175,11 @@ export default function NewSessionPage() {
       <TopBar
         center={
           <span className="tabular text-[14px] font-medium text-ink-2">
-            {meta ? `${step + 1} / 4 · ${meta.name}` : "면접장 구성 중"}
+            {meta ? `${shownAt} / ${total} · ${meta.name}` : "면접장 구성 중"}
           </span>
         }
       >
-        {step < 3 && (
+        {step !== "build" && (
           <Button type="button" variant="secondary" onClick={fillSample}>
             <Sparkle size={16} weight="fill" className="text-accent" />
             예시로 채우기
@@ -188,22 +192,20 @@ export default function NewSessionPage() {
           role="progressbar"
           aria-label="입력 단계"
           aria-valuemin={1}
-          aria-valuemax={4}
-          aria-valuenow={Math.min(step + 1, 3)}
+          aria-valuemax={total}
+          aria-valuenow={shownAt}
           className="flex items-center gap-3"
         >
-          <div className="grid flex-1 grid-cols-4 gap-1.5">
-            {STEPS.map((s, i) => (
-              <span key={s.name} className="step-bar h-1 overflow-hidden rounded-full bg-fill" data-on={i <= step}>
+          <div className="flex flex-1 gap-1.5">
+            {Array.from({ length: total }, (_, i) => (
+              <span key={i} className="step-bar h-1 flex-1 overflow-hidden rounded-full bg-fill" data-on={i < shownAt}>
                 <i />
               </span>
             ))}
-            {/* 4단계(면접장 확인)는 /setup 화면이다 */}
-            <span className="step-bar h-1 overflow-hidden rounded-full bg-fill" data-on={false}>
-              <i />
-            </span>
           </div>
-          <span className="tabular text-[13px] font-medium text-ink-2 sm:hidden">{Math.min(step + 1, 3)} / 4</span>
+          <span className="tabular text-[13px] font-medium text-ink-2 sm:hidden">
+            {shownAt} / {total}
+          </span>
         </div>
 
         <div key={step} data-dir={dir} className="step-in mt-8 sm:mt-10">
@@ -215,27 +217,33 @@ export default function NewSessionPage() {
           </p>
 
           <div className="mt-8">
-            {step === 0 && (
-              <JobStep category={category} onCategory={chooseCategory} detail={jobDetail} onDetail={setJobDetail} />
-            )}
-            {step === 1 && category && (
-              <CompanyStep
-                category={category}
-                pick={pick}
-                onPick={setPick}
-                customName={customName}
-                onCustomName={setCustomName}
+            {step === "start" && (
+              <StartStep
+                route={route}
+                onRoute={setRoute}
                 posting={posting}
                 onPosting={(patch) => setPosting((prev) => ({ ...prev, ...patch }))}
               />
             )}
-            {step === 2 && (
+            {step === "job" && (
+              <JobStep category={category} onCategory={chooseCategory} detail={jobDetail} onDetail={setJobDetail} />
+            )}
+            {step === "company" && category && (
+              <CompanyStep
+                category={category}
+                pick={pick}
+                onPick={setPick}
+                custom={custom}
+                onCustom={(patch) => setCustom((prev) => ({ ...prev, ...patch }))}
+              />
+            )}
+            {step === "material" && (
               <div className="space-y-4">
                 <MaterialStep files={files} onFiles={setFiles} text={materialText} onText={setMaterialText} />
                 {error && <Notice tone="error">{error}</Notice>}
               </div>
             )}
-            {step === 3 && (
+            {step === "build" && (
               <Card className="space-y-4">
                 <p aria-live="polite" className="text-[17px] font-semibold text-ink">{STEP_LABELS[progress]}</p>
                 <ol className="space-y-1.5 text-[14px]">
@@ -264,25 +272,15 @@ export default function NewSessionPage() {
                   })}
                 </ol>
                 {matchDetail && <p className="fade text-[13px] text-ink-2">매칭 결과: {matchDetail}</p>}
-                <div className="rounded-[var(--radius-md)] bg-canvas p-4">
-                  <div className="flex items-center gap-1.5 text-[13px] font-semibold text-accent-press">
-                    <Lightbulb size={15} weight="fill" />
-                    <span className="tabular">
-                      실전 면접 팁 ({tipIdx + 1}/{LOADING_TIPS.length})
-                    </span>
-                  </div>
-                  <p key={tipIdx} className="rise mt-1 text-[14px] leading-relaxed text-ink">
-                    {LOADING_TIPS[tipIdx]}
-                  </p>
-                </div>
+                <LoadingTips />
               </Card>
             )}
           </div>
 
-          {step < 3 && (
+          {step !== "build" && (
             <div className="mt-10 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-              {step > 0 ? (
-                <Button type="button" variant="plain" size="lg" className="self-start" onClick={() => go((step - 1) as Step)}>
+              {at > 0 ? (
+                <Button type="button" variant="plain" size="lg" className="self-start" onClick={() => go(path[at - 1])}>
                   <ArrowLeft size={16} />
                   이전
                 </Button>
@@ -290,31 +288,26 @@ export default function NewSessionPage() {
                 <span className="hidden sm:block" />
               )}
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
-                {step === 1 && (
+                {step === "company" && (
                   <Button
                     type="button"
                     variant="secondary"
                     size="lg"
                     onClick={() => {
                       setPick("");
-                      go(2);
+                      go("material");
                     }}
                   >
                     기업 없이 직무 면접만
                   </Button>
                 )}
-                {step === 2 && (
+                {step === "material" && (
                   <Button type="button" variant="secondary" size="lg" onClick={() => submit(false)}>
                     자료 없이 시작
                   </Button>
                 )}
-                {step < 2 ? (
-                  <Button
-                    type="button"
-                    size="lg"
-                    disabled={step === 0 ? !category : !companyOk}
-                    onClick={() => go((step + 1) as Step)}
-                  >
+                {step !== "material" ? (
+                  <Button type="button" size="lg" disabled={!canNext} onClick={() => go(path[at + 1])}>
                     다음
                     <ArrowRight size={16} />
                   </Button>

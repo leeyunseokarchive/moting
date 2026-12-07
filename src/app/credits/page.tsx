@@ -92,7 +92,7 @@ export default function CreditsPage() {
 
         <Card className="space-y-4">
           <h2 className="text-[17px] text-ink">면접 후기</h2>
-          <p className="text-[14px] text-ink-2">잡코리아와 velog에 공개된 후기의 형식·질문 유형·분위기를 요약해 면접 구성에 참고합니다. 원문은 저장하지 않습니다.</p>
+          <p className="text-[14px] text-ink-2">잡코리아·사람인·인크루트와 velog에 공개된 후기의 형식·질문 유형·분위기를 요약해 면접 구성에 참고합니다. 원문은 저장하지 않습니다.</p>
         </Card>
       </main>
     </div>

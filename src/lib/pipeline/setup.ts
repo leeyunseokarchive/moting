@@ -82,7 +82,7 @@ export async function buildSetup(
   userReviewText: string,
 ): Promise<{ profile: EnvironmentProfile; plan: QuestionPlanItem[] }> {
   const used = reviews.filter((r) => match.reviewIds.includes(r.id));
-  const company = companyProfile(parsed.company);
+  const company = companyProfile(parsed.company, parsed.jobCategory);
   const cat = parsed.jobCategory ? jobCategory(parsed.jobCategory) : undefined;
   // 질문 은행은 IT 직무 질문뿐이라, 대분류가 IT가 아니면 쓰지 않는다("웹 디자이너"에 CS 질문이 가지 않게)
   const bank =

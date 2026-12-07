@@ -373,6 +373,79 @@ details[open] > summary .caret {
   }
 }
 
+/* 면접 종료 대기: 면접장을 흐리게 덮고, 평가지에 줄이 써진 뒤 빨간 펜이 동그라미를 친다(4.8초 반복) */
+.grading-backdrop {
+  background: color-mix(in srgb, var(--canvas) 62%, transparent);
+  animation: fade 360ms var(--ease-out) both;
+}
+.grading-paper {
+  animation: paper-float 4.8s ease-in-out infinite;
+}
+@keyframes paper-float {
+  0%,
+  100% {
+    transform: rotate(-2deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-1deg) translateY(-3px);
+  }
+}
+.grading-line {
+  transform-origin: left;
+  animation: grading-write 4.8s var(--ease-out) infinite;
+  animation-delay: calc(var(--i, 0) * 320ms);
+}
+@keyframes grading-write {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  22%,
+  86% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+.grading-circle {
+  stroke-dasharray: 400;
+  animation: grading-circle 4.8s ease-out infinite;
+}
+@keyframes grading-circle {
+  0%,
+  40% {
+    stroke-dashoffset: 400;
+    opacity: 1;
+  }
+  58%,
+  86% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+/* 회사 목록 스켈레톤: 실제 카드와 같은 자리에 빛이 한 방향으로 지나간다 */
+.skeleton-bar {
+  background: linear-gradient(90deg, var(--fill) 25%, color-mix(in srgb, var(--fill) 35%, #fff) 50%, var(--fill) 75%);
+  background-size: 300% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
 @keyframes pulse-ring {
   0% {
     box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 35%, transparent);
@@ -727,6 +800,26 @@ details[open] > summary .caret {
   opacity: 1;
   transform: scale(1);
 }
+/* 직무 카드 아이콘 타일: 고르면 채워진다. 체크 표시는 타일과 겹쳐 숨긴다 */
+.job-cards .choice-mark {
+  display: none;
+}
+.job-tile {
+  transition:
+    background-color var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out),
+    transform var(--dur-slow) var(--ease-overshoot);
+}
+.job-tile[data-checked="true"] {
+  background: var(--accent);
+  color: #fff;
+  transform: scale(1.06);
+}
+@media (hover: hover) {
+  .choice:hover .job-tile:not([data-checked="true"]) {
+    transform: rotate(-6deg);
+  }
+}
 /* 단계 이동: 앞으로 가면 오른쪽에서, 뒤로 가면 왼쪽에서 들어온다 */
 @keyframes step-in {
   from {
@@ -816,4 +909,15 @@ details[open] > summary .caret {
   .listen-dot::before {
     display: none;
   }
+}
+
+/* 선택 칩(직접 입력한 회사의 분야·규모) */
+.chip {
+  transition:
+    background-color var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+.chip:active {
+  transform: scale(0.96);
 }

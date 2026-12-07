@@ -1,0 +1,656 @@
+{
+ "version": "2.0-draft",
+ "generated_at": "2026-11-30T13:41:59+09:00",
+ "note": "공무원 직종(civil_service) 전형 프로필. 법령·인사혁신처 안내·서울시 공고(_workspace/08_G2_public_civil_nursing.md)에서 사실만 재서술. 국가직(4요소)과 지방직(5요소)의 평정요소가 달라 기관별로 분리. 실제 질문 문장은 공식 출처에 없음. 2026-11-30 S3: 인사혁신처 FAQ 사실 14개, 지방직 3개 시·도(경기·인천·대구) 추가. 면접 형식을 못 얻은 시·도는 regional_gaps.",
+ "companies": [
+  {
+   "company": "인사혁신처",
+   "category": "public",
+   "companyType": "공기업",
+   "industry": "공무원",
+   "job": "국가공무원 9급·7급 공채(일반행정 등)",
+   "job_family": "civil_service",
+   "stages": [
+    {
+     "name": "필기시험",
+     "format": "필기",
+     "notes": "공채 제1·2차 시험. 합격자 명단 발표 시 면접 세부 사항 공지"
+    },
+    {
+     "name": "면접시험(제3차)",
+     "format": "발표 + 경험·상황면접",
+     "notes": "9급: 5분발표 + 경험·상황면접(대면 10+20분, 자료작성 10+20분 예시). 7급: 개인발표 + 경험·상황면접(대면 15+25분, 작성 30+20분). 평정요소 4개를 상·중·하로 평정, 우수/보통/미흡 판정"
+    },
+    {
+     "name": "최종합격",
+     "format": null,
+     "notes": "우수는 합격, 보통은 필기 성적순, 미흡은 불합격"
+    }
+   ],
+   "interviewerCount": null,
+   "evaluation_points": [
+    "소통·공감",
+    "헌신·열정",
+    "창의·혁신",
+    "윤리·책임"
+   ],
+   "facts": [
+    {
+     "text": "면접시험은 공무원으로서의 자세·태도, 직무 수행 능력·적격성을 검정하며 소통·공감, 헌신·열정, 창의·혁신, 윤리·책임 4개 평정요소를 각각 상·중·하로 평정한다(공무원임용시험령 제5조③, 2023년 개정).",
+     "source_url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=291083",
+     "checked_at": "2026-11-30",
+     "source_id": "law-civil-service-exam-rules"
+    },
+    {
+     "text": "면접시험 위원은 2명 이상(5급 이상 채용은 3명 이상)이고 2분의 1 이상을 다른 행정기관 공무원 또는 민간인으로 한다(같은 영 제13조①).",
+     "source_url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=291083",
+     "checked_at": "2026-11-30",
+     "source_id": "law-civil-service-exam-rules"
+    },
+    {
+     "text": "6급 이하 면접은 위원 과반수가 모든 요소를 상으로 평정하면 우수, 2개 이상 또는 동일 요소를 하로 평정하면 미흡, 그 외 보통으로 판정하고, 우수는 합격·보통은 필기 성적순·미흡은 불합격이다(같은 영 제25조③⑤).",
+     "source_url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=291083",
+     "checked_at": "2026-11-30",
+     "source_id": "law-civil-service-exam-rules"
+    },
+    {
+     "text": "9급 공채 면접은 5분발표와 경험·상황면접으로, 예시 운영안은 대면 10분+20분, 자료작성 10분+20분이다.",
+     "source_url": "https://gongmuwon.gosi.kr/oprut/EvmArDcmntScngInwTestAbndGd.do",
+     "checked_at": "2026-11-30",
+     "source_id": "mpm-gosi-interview-guide"
+    },
+    {
+     "text": "7급 공채 면접은 개인발표와 경험·상황면접으로, 예시 운영안은 대면 15분+25분, 자료작성 30분+20분이다.",
+     "source_url": "https://gongmuwon.gosi.kr/oprut/EvmArDcmntScngInwTestAbndGd.do",
+     "checked_at": "2026-11-30",
+     "source_id": "mpm-gosi-interview-guide"
+    },
+    {
+     "text": "5급 공채 면접은 직무역량 평가(개인발표·상황면접)와 공직가치·인성 평가(경험·상황면접)로 각 대면 40분, 작성 30분이다.",
+     "source_url": "https://gongmuwon.gosi.kr/oprut/EvmArDcmntScngInwTestAbndGd.do",
+     "checked_at": "2026-11-30",
+     "source_id": "mpm-gosi-interview-guide"
+    },
+    {
+     "text": "민간경력 5·7급과 중증장애인 채용 면접은 4개 평정요소에 직무 전문성을 더해 5개 요소로 평정한다.",
+     "source_url": "https://gongmuwon.gosi.kr/oprut/EvmArDcmntScngInwTestAbndGd.do",
+     "checked_at": "2026-11-30",
+     "source_id": "mpm-gosi-interview-guide"
+    },
+    {
+     "text": "면접시험 운영방식은 연도·시험별로 달라질 수 있어 면접시험 응시요령을 확인하라고 안내한다(사이버국가고시센터 FAQ).",
+     "source_url": "https://www.data.go.kr/data/15120427/fileData.do",
+     "checked_at": "2026-11-30",
+     "source_id": "datagokr-mpm-gosi-faq"
+    },
+    {
+     "text": "면접위원에게는 지방인재 여부, 장애 특성, 학력·연령·필기성적 등을 제공하지 않는다(FAQ).",
+     "source_url": "https://www.data.go.kr/data/15120427/fileData.do",
+     "checked_at": "2026-11-30",
+     "source_id": "datagokr-mpm-gosi-faq"
+    },
+    {
+     "text": "개별면접과제로 봉사활동 경험 등을 사전 서술하는 과제가 있다(FAQ).",
+     "source_url": "https://www.data.go.kr/data/15120427/fileData.do",
+     "checked_at": "2026-11-30",
+     "source_id": "datagokr-mpm-gosi-faq"
+    },
+    {
+     "text": "필기 순위 때문에 최종 명단에서 빠진 '보통' 이상 응시자는 예비합격자로 남고, 최종합격 발표 후 6개월 안에 결원이 생기면 면접을 다시 보지 않고 필기 성적순으로 추가 합격한다.",
+     "source_url": "https://www.data.go.kr/data/15120427/fileData.do",
+     "checked_at": "2026-11-30",
+     "source_id": "datagokr-mpm-gosi-faq"
+    },
+    {
+     "text": "면접 응시자가 선발예정인원보다 적으면 부족 인원의 1.5배 안에서 필기 추가합격자를 뽑아 따로 면접을 치르게 하지만, 미흡 판정으로 생긴 결원은 이 추가합격 사유가 아니다.",
+     "source_url": "https://www.data.go.kr/data/15120427/fileData.do",
+     "checked_at": "2026-11-30",
+     "source_id": "datagokr-mpm-gosi-faq"
+    },
+    {
+     "text": "필기 추가합격자도 기존 합격자와 같은 조건·방식으로 면접을 보며, 누가 추가합격자인지는 면접위원에게 알리지 않는다.",
+     "source_url": "https://www.data.go.kr/data/15120427/fileData.do",
+     "checked_at": "2026-11-30",
+     "source_id": "datagokr-mpm-gosi-faq"
+    },
+    {
+     "text": "면접 응시요령은 정장 대신 단정한 평상복을 권하고, 옷차림 때문에 불이익을 주지 않도록 면접위원 교육에서도 이를 안내한다.",
+     "source_url": "https://www.data.go.kr/data/15120427/fileData.do",
+     "checked_at": "2026-11-30",
+     "source_id": "datagokr-mpm-gosi-faq"
+    },
+    {
+     "text": "개인발표용 작성지는 형식 제한이 없고 응시자는 원본을 보며 발표하며, 위원은 사본을 받지만 작성지 자체는 채점 대상이 아니다.",
+     "source_url": "https://www.data.go.kr/data/15120427/fileData.do",
+     "checked_at": "2026-11-30",
+     "source_id": "datagokr-mpm-gosi-faq"
+    },
+    {
+     "text": "개별면접과제에 적은 과거 경험 사례(예: 여러 의견을 조정해 합의를 이끈 경험)는 면접위원의 질문 소재가 되고, 평가는 봉사 경력 유무가 아니라 문답 과정의 답변과 태도로 한다.",
+     "source_url": "https://www.data.go.kr/data/15120427/fileData.do",
+     "checked_at": "2026-11-30",
+     "source_id": "datagokr-mpm-gosi-faq"
+    },
+    {
+     "text": "위원이 '미흡'으로 판정하면 해당 모집단위가 선발예정인원에 못 미치더라도 불합격 처리한다.",
+     "source_url": "https://www.data.go.kr/data/15120427/fileData.do",
+     "checked_at": "2026-11-30",
+     "source_id": "datagokr-mpm-gosi-faq"
+    },
+    {
+     "text": "2005년부터 배경 블라인드(무자료) 면접을 운영해 필기 성적·순위·연령·출신학교·병역 이행·공무원 재직 여부를 위원에게 주지 않으며, 출신학교·병역·재직 정보는 아예 수집하지 않는다.",
+     "source_url": "https://www.data.go.kr/data/15120427/fileData.do",
+     "checked_at": "2026-11-30",
+     "source_id": "datagokr-mpm-gosi-faq"
+    },
+    {
+     "text": "국가직 면접은 주로 서울·경기에서 치르고, 응시자가 면접 지역을 고르는 절차는 없다.",
+     "source_url": "https://www.data.go.kr/data/15120427/fileData.do",
+     "checked_at": "2026-11-30",
+     "source_id": "datagokr-mpm-gosi-faq"
+    },
+    {
+     "text": "면접은 점수로 환산하지 않으므로 취업지원대상자 가점이 면접 단계에는 붙지 않고, 가점 합격자 30% 상한은 최종합격 결정에서만 적용한다.",
+     "source_url": "https://www.data.go.kr/data/15120427/fileData.do",
+     "checked_at": "2026-11-30",
+     "source_id": "datagokr-mpm-gosi-faq"
+    },
+    {
+     "text": "장애 정보는 원칙적으로 위원에게 주지 않지만 응시자가 원하면 미리 알리며, 청각·언어장애 응시자에게는 면접시간 20분 이내 연장, 수어통역 등 의사전달 보조, 필담 면접을 지원한다.",
+     "source_url": "https://www.data.go.kr/data/15120427/fileData.do",
+     "checked_at": "2026-11-30",
+     "source_id": "datagokr-mpm-gosi-faq"
+    },
+    {
+     "text": "결격사유 확인을 위한 신원조사는 최종합격 뒤 임용 예정 부처가 하며, 면접 전에 벌금·세금 체납 같은 개인 이력을 조사하거나 위원에게 넘기지 않는다.",
+     "source_url": "https://www.data.go.kr/data/15120427/fileData.do",
+     "checked_at": "2026-11-30",
+     "source_id": "datagokr-mpm-gosi-faq"
+    },
+    {
+     "text": "면접위원의 평정표는 정보공개법상 비공개 정보로 관리해, 응시자가 어떤 평정요소에서 낮게 평가받았는지 확인해 주지 않는다.",
+     "source_url": "https://www.data.go.kr/data/15120427/fileData.do",
+     "checked_at": "2026-11-30",
+     "source_id": "datagokr-mpm-gosi-faq"
+    },
+    {
+     "text": "5급(2015년~)과 7급(2022년~) 공채에서 면접(제3차)에 떨어진 응시자는 다음 회 시험에 한해 제1차 시험을 면제받는다.",
+     "source_url": "https://www.data.go.kr/data/15120427/fileData.do",
+     "checked_at": "2026-11-30",
+     "source_id": "datagokr-mpm-gosi-faq"
+    }
+   ],
+   "gaps": [
+    "실제 질문 문장(공식 출처 없음)",
+    "면접위원 정확한 인원(법령은 하한만)",
+    "연도별 세부 운영안(합격자 발표 시 공지)",
+    "면접 분위기·압박 강도(공식 출처에 원래 없음)"
+   ],
+   "source_status": "allowed(law-civil-service-exam-rules [train,eval,serve]; mpm-gosi-interview-guide [eval,serve] 사실 재서술; datagokr-mpm-gosi-faq KOGL 1유형). 원문 문장 저장 안 함",
+   "company_type_note": "중앙행정기관(국가공무원 채용 주관). 앱 companyType enum에 '정부'가 없어 공기업으로 둠"
+  },
+  {
+   "company": "서울특별시",
+   "category": "public",
+   "companyType": "공기업",
+   "industry": "공무원",
+   "job": "지방공무원 9급·7급(일반행정 등)",
+   "job_family": "civil_service",
+   "stages": [
+    {
+     "name": "필기시험",
+     "format": "필기",
+     "notes": "제1회 8·9급 등 회차별 공고"
+    },
+    {
+     "name": "인성검사",
+     "format": "인성검사",
+     "notes": "미응시 시 면접 응시 불가. 결과는 면접위원 참고자료"
+    },
+    {
+     "name": "면접시험",
+     "format": "발표 + 개별면접",
+     "notes": "9급: 5분 스피치 + 개별면접 총 40분(질문지 검토 15분, 스피치 5분, 개별면접 약 20분). 7급: 주제발표 + 개별면접 총 50분(과제 검토·작성 20분, 발표 10분 내외, 개별면접 약 20분). 평정요소 5개 상·중·하, 우수/보통/미흡"
+    },
+    {
+     "name": "최종합격",
+     "format": null,
+     "notes": null
+    }
+   ],
+   "interviewerCount": 3,
+   "evaluation_points": [
+    "공무원으로서의 정신자세",
+    "전문지식과 그 응용능력",
+    "의사 표현의 정확성과 논리성",
+    "예의·품행 및 성실성",
+    "창의력·의지력 및 발전 가능성"
+   ],
+   "facts": [
+    {
+     "text": "지방공무원 면접은 정신자세, 전문지식·응용능력, 의사표현의 정확성·논리성, 예의·품행·성실성, 창의력·의지력·발전가능성 5개 요소를 상·중·하로 평정한다(지방공무원 임용령 제44조③). 국가직의 2023년 4요소 개정과 달리 5요소를 유지한다.",
+     "source_url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=287515",
+     "checked_at": "2026-11-30",
+     "source_id": "law-civil-service-exam-rules"
+    },
+    {
+     "text": "우수/보통/미흡 판정은 국가직과 같은 방식이며 5개 항목 기준이다(같은 영 제50조의3①).",
+     "source_url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=287515",
+     "checked_at": "2026-11-30",
+     "source_id": "law-civil-service-exam-rules"
+    },
+    {
+     "text": "2026년 서울시 7급 면접은 주제발표 및 개별면접 총 50분으로, 과제문 검토·작성 20분, 주제발표 10분 내외(5분 이내 발표 후 질의), 개별면접 약 20분이다(제1인사위원회 공고 제2026-737호 붙임3).",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=10&strSeq=4076&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    },
+    {
+     "text": "9급 면접은 5분 스피치 및 개별면접 총 40분으로, 질문지 검토 15분(별도 발표자료 작성 없음), 스피치 5분, 개별면접 약 20분이다.",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=10&strSeq=4076&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    },
+    {
+     "text": "연구직 면접은 총 60분(주제발표 약 10분, 개별면접 약 30분)이다.",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=10&strSeq=4076&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    },
+    {
+     "text": "응시자는 입실 시 면접시험 평정표 3매를 면접위원에게 제출한다. 이에 따라 면접위원은 3명으로 추정한다(인원이 명시된 것은 아님).",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=10&strSeq=4076&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    },
+    {
+     "text": "인성검사 결과는 면접위원에게 참고자료로 제공되며 나이·학력·필기성적은 제공하지 않는다. 인성검사 미응시자는 면접에 응시할 수 없다.",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=10&strSeq=4076&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    },
+    {
+     "text": "면접장에 개인 필기구와 전자기기 반입이 금지되고 AI 기기 검사가 있다.",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=10&strSeq=4076&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    }
+   ],
+   "gaps": [
+    "실제 질문 문장(공식 출처 없음)",
+    "면접위원 수는 평정표 매수로 추정",
+    "면접 분위기·압박 강도(공식 출처에 원래 없음)"
+   ],
+   "source_status": "allowed(law-civil-service-exam-rules; localgosi-seoul-interview-notice [eval,serve] 공고 사실 재서술, 공고문·첨부 미저장)",
+   "company_type_note": "지방자치단체(지방공무원 채용). 다른 시·도 공고도 같은 게시판(local.gosi.go.kr)에 있어 확장 가능"
+  },
+  {
+   "company": "경찰청",
+   "category": "public",
+   "companyType": "공기업",
+   "industry": "공무원",
+   "job": "경찰공무원(순경 공채)",
+   "job_family": "civil_service",
+   "stages": [
+    {
+     "name": "필기시험",
+     "format": "필기",
+     "notes": null
+    },
+    {
+     "name": "체력시험",
+     "format": null,
+     "notes": null
+    },
+    {
+     "name": "종합적성검사",
+     "format": "인성검사",
+     "notes": "인성검사와 정밀신원조회로 구분(시행규칙 제35조). 면접 판단자료"
+    },
+    {
+     "name": "면접시험",
+     "format": "면접",
+     "notes": "50점 만점. 적성은 판단자료로만 쓰고 5개 요소를 각 1~10점으로 평가. 총점 40% 이상 합격, 위원 과반이 어느 요소를 2점 이하로 주면 불합격. 개별·집단 구성과 시간은 공식 소스 미확인"
+    }
+   ],
+   "interviewerCount": null,
+   "evaluation_points": [
+    "상황판단·문제해결 능력",
+    "의사소통 능력",
+    "경찰윤리의식(공정성·사명감·청렴성·준법성)",
+    "성실성·책임감",
+    "협업 역량"
+   ],
+   "facts": [
+    {
+     "text": "경찰공무원 면접은 50점 만점으로, 경찰공무원으로서의 적성은 판단자료로 활용하고 상황판단·문제해결, 의사소통, 경찰윤리의식, 성실성·책임감, 협업 역량을 각 1~10점 정수로 평가한다(경찰공무원 임용령 시행규칙 제36조①, 2026-03-17 시행).",
+     "source_url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=284173",
+     "checked_at": "2026-11-30",
+     "source_id": "law-civil-service-exam-rules"
+    },
+    {
+     "text": "합격자는 총점의 40% 이상 득점자로 하되, 면접위원 과반수가 어느 한 요소를 2점 이하로 평가하면 불합격이다(같은 규칙 제36조②).",
+     "source_url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=284173",
+     "checked_at": "2026-11-30",
+     "source_id": "law-civil-service-exam-rules"
+    },
+    {
+     "text": "종합적성검사는 인성검사와 정밀신원조회로 구분한다(같은 규칙 제35조①).",
+     "source_url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=284173",
+     "checked_at": "2026-11-30",
+     "source_id": "law-civil-service-exam-rules"
+    }
+   ],
+   "gaps": [
+    "면접 형식(개별·집단)·시간·면접위원 수: 경찰청 사이트(police.go.kr 타임아웃, gosi.police.go.kr TLS 오류)로 확인 못 함",
+    "전형 단계 순서(공고 미확인)",
+    "실제 질문 문장(공식 출처 없음)"
+   ],
+   "source_status": "allowed(law-civil-service-exam-rules). police-recruit-web은 needs_review(네트워크·TLS 문제, 차단 아님)",
+   "company_type_note": "중앙행정기관"
+  },
+  {
+   "company": "경기도",
+   "category": "public",
+   "companyType": "공기업",
+   "industry": "공무원",
+   "job": "지방공무원 8·9급 공채(일반행정 등)",
+   "job_family": "civil_service",
+   "stages": [
+    {
+     "name": "필기시험",
+     "format": "필기",
+     "notes": "제1회(8·9급) 2026.6.20. 시행"
+    },
+    {
+     "name": "인성검사",
+     "format": "인성검사",
+     "notes": "온라인, 지정일 10~18시 중 응시(약 45분). 결과는 면접위원 참고자료, 불참 시 면접에서 불이익 가능"
+    },
+    {
+     "name": "면접시험",
+     "format": "5분 스피치 + 역량면접",
+     "notes": "작성 총 45분(스피치 발표자료 30분, 사전조사서 15분) 후 스피치+역량면접 개인별 20분 내외. 평정요소 5개 상·중·하, 우수/보통/미흡. 우수·미흡자 중 필요 시 추가면접"
+    },
+    {
+     "name": "최종합격",
+     "format": null,
+     "notes": "면접 판정등급과 필기 성적으로 결정"
+    }
+   ],
+   "interviewerCount": null,
+   "evaluation_points": [
+    "공무원으로서의 정신자세",
+    "전문지식과 그 응용능력",
+    "의사 표현의 정확성과 논리성",
+    "예의·품행 및 성실성",
+    "창의력·의지력 및 발전 가능성"
+   ],
+   "facts": [
+    {
+     "text": "2026년 경기도 8·9급 면접은 '5분 스피치 및 역량면접'으로, 먼저 45분 동안 스피치 발표자료(30분)와 사전조사서(15분)를 쓴 뒤 개인별 20분 안팎으로 스피치와 역량면접을 치른다(경기도인사위원회 공고 제2026-46호 붙임1).",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=17&strSeq=3917&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    },
+    {
+     "text": "5분 스피치는 주어진 주제의 발표력과 의사소통 능력을, 역량면접은 사전조사서와 개별 문답으로 역량을 평가한다.",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=17&strSeq=3917&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    },
+    {
+     "text": "인성검사 결과와 자원봉사 실적·활동 리포트는 면접위원 참고자료로 주고, 연령·학력·출신학교·필기 성적은 주지 않는다.",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=17&strSeq=3917&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    },
+    {
+     "text": "자원봉사 실적은 원서 마감일 기준 최근 2년분을 면접 등록 때 입력하고 인증서를 내야 인정되며, 헌혈도 1회 4시간(연 최대 20시간)으로 인정한다.",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=17&strSeq=3917&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    },
+    {
+     "text": "면접 평정표 서식에 지방공무원 임용령의 5개 평정요소가 상·중·하 칸으로 있고, 위원 과반이 5개 모두 '상'이면 우수, 2개 이상 또는 같은 요소를 '하'로 주면 미흡이다.",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=17&strSeq=3917&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    },
+    {
+     "text": "우수나 미흡 판정을 받은 응시자 가운데 필요하다고 보는 경우 추가 면접을 하며 대상자에게 개별 전화로 알린다.",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=17&strSeq=3917&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    },
+    {
+     "text": "이번 시험에 한해 본인이 청구하면 면접 판정등급(우수·보통·미흡)을 공개한다(국민권익위 권고, 과거 시험은 제외).",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=17&strSeq=3917&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    },
+    {
+     "text": "면접장에 들어간 뒤 끝날 때까지 휴대전화·스마트워치 등 통신기기와 전자계산기기를 가질 수 없고, 응시자 교육 때 모두 걷는다.",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=17&strSeq=3917&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    }
+   ],
+   "gaps": [
+    "면접위원 수(공고에 인원·평정표 매수 없음)",
+    "사전조사서·스피치 주제 문항",
+    "실제 질문 문장(공식 출처 없음)",
+    "면접 분위기·압박 강도(공식 출처에 원래 없음)"
+   ],
+   "source_status": "allowed(localgosi-seoul-interview-notice [eval,serve] 공고 사실 재서술, 공고문·첨부 미저장; law-civil-service-exam-rules)",
+   "company_type_note": "지방자치단체(지방공무원 채용). 공고는 local.gosi.go.kr '합격 및 면접' 게시판"
+  },
+  {
+   "company": "인천광역시",
+   "category": "public",
+   "companyType": "공기업",
+   "industry": "공무원",
+   "job": "지방공무원 8·9급 공채(일반행정 등)",
+   "job_family": "civil_service",
+   "stages": [
+    {
+     "name": "필기시험",
+     "format": "필기",
+     "notes": "제1회 2026.6.20. 시행"
+    },
+    {
+     "name": "인·적성검사",
+     "format": "인성검사",
+     "notes": "온라인 자택 응시, 총 265문항 90분(인성 210문항 30분, 적성·직무능력 55문항 60분). 응시자만 면접 대상"
+    },
+    {
+     "name": "면접시험",
+     "format": "집단토론 + 개별면접",
+     "notes": "집단(토론) 약 30분(조별 10명 안팎, 주제 검토 10분 + 자유토론 약 20분), 개별면접 약 15분. 평정요소 5개 상·중·하, 우수/보통/미흡"
+    },
+    {
+     "name": "최종합격",
+     "format": null,
+     "notes": "우수는 합격, 보통은 필기 성적순, 미흡은 불합격"
+    }
+   ],
+   "interviewerCount": 3,
+   "evaluation_points": [
+    "공무원으로서의 정신자세",
+    "전문지식과 그 응용능력",
+    "의사 표현의 정확성과 논리성",
+    "예의·품행 및 성실성",
+    "창의력·의지력 및 발전 가능성"
+   ],
+   "facts": [
+    {
+     "text": "2026년 인천시 제1회 면접은 집단(토론)면접과 개별면접으로 구성된다(인천광역시인사위원회 공고 제2026-45호).",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=13&strSeq=3911&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    },
+    {
+     "text": "집단(토론)면접은 조별 10명 안팎이 약 30분간 치르며, 당일 받은 토론 주제를 10분 검토한 뒤 응시자끼리 약 20분 자유 토론한다.",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=13&strSeq=3911&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    },
+    {
+     "text": "개별면접은 약 15분이며 개별 문답으로 역량을 평가한다. 인원에 따라 소요시간은 조정될 수 있다.",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=13&strSeq=3911&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    },
+    {
+     "text": "면접 당일 평정표 서식을 받아 1인당 3부를 작성한다. 이에 따라 면접위원은 3명으로 추정한다(인원이 명시된 것은 아님).",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=13&strSeq=3911&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    },
+    {
+     "text": "필기 합격자는 온라인 자택 인·적성검사(인성 210문항 30분, 적성·직무능력 55문항 60분)를 치러야 하며, 이를 본 사람만 면접 대상이 된다.",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=13&strSeq=3911&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    },
+    {
+     "text": "면접은 2026년 8월 5일부터 13일까지 7일간 필기 합격자 중 인·적성검사 응시자 1,667명을 대상으로 진행됐고, 면접 시작 뒤 도착하면 응시할 수 없다.",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=13&strSeq=3911&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    },
+    {
+     "text": "평정요소는 지방공무원 임용령 제44조③의 5개 요소(정신자세, 전문지식·응용능력, 의사표현의 정확성·논리성, 예의·품행·성실성, 창의력·의지력·발전가능성)를 상·중·하로 평정하고, 같은 영 제50조의3①에 따라 우수/보통/미흡으로 판정한다.",
+     "source_url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=287515",
+     "checked_at": "2026-11-30",
+     "source_id": "law-civil-service-exam-rules"
+    }
+   ],
+   "gaps": [
+    "면접위원 수는 평정표 매수로 추정",
+    "토론 주제·개별면접 질문 문장(공식 출처 없음)",
+    "인·적성검사 결과의 면접 활용 방식(공고에 없음)",
+    "면접 분위기·압박 강도(공식 출처에 원래 없음)"
+   ],
+   "source_status": "allowed(localgosi-seoul-interview-notice [eval,serve] 공고 사실 재서술, 공고문·첨부 미저장; law-civil-service-exam-rules)",
+   "company_type_note": "지방자치단체(지방공무원 채용). 공고는 local.gosi.go.kr '합격 및 면접' 게시판"
+  },
+  {
+   "company": "대구광역시",
+   "category": "public",
+   "companyType": "공기업",
+   "industry": "공무원",
+   "job": "지방공무원 8·9급 공채(일반행정 등)",
+   "job_family": "civil_service",
+   "stages": [
+    {
+     "name": "필기시험",
+     "format": "필기",
+     "notes": "제2회 2026.6.20. 시행"
+    },
+    {
+     "name": "면접등록",
+     "format": "서류",
+     "notes": "온라인 면접등록 때 자기소개서 작성. 출신학교·출생지·부모 직업을 드러내면 감점 가능"
+    },
+    {
+     "name": "면접시험",
+     "format": "사전조사서 + 개별면접",
+     "notes": "당일 배부된 질문서(시정 현안·일반 정책)에 따라 현장에서 사전조사서를 쓰고 개별면접. 필요 시 심층면접 별도 통지. 평정요소 5개, 우수/보통/미흡"
+    },
+    {
+     "name": "최종합격",
+     "format": null,
+     "notes": "2026.8.28. 발표"
+    }
+   ],
+   "interviewerCount": null,
+   "evaluation_points": [
+    "공무원으로서의 정신자세",
+    "전문지식과 그 응용능력",
+    "의사 표현의 정확성과 논리성",
+    "예의·품행 및 성실성",
+    "창의력·의지력 및 발전 가능성"
+   ],
+   "facts": [
+    {
+     "text": "2026년 대구시 제2회(8·9급) 면접은 개인별 사전조사서 작성·제출 후 개별면접을 보는 방식이다(대구광역시인사위원회 공고 제2026-86호).",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=12&strSeq=3910&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    },
+    {
+     "text": "사전조사서는 시정 현안이나 일반 정책을 묻는 질문서를 면접 당일 받아 현장에서 쓰며, 다른 자료를 참고할 수 없다.",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=12&strSeq=3910&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    },
+    {
+     "text": "필기 합격자는 면접 등록 기간에 온라인 양식으로 자기소개서를 써야 하고, 출신학교·출생지·부모 직업이 드러나게 쓰면 감점될 수 있다.",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=12&strSeq=3910&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    },
+    {
+     "text": "면접 결과는 필기 성적과 별개로 우수·보통·미흡으로 정하며, 심층면접이 필요하면 따로 개별 통지한다.",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=12&strSeq=3910&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    },
+    {
+     "text": "면접은 2026년 8월 5일부터 14일까지 오전·오후 조로 나눠 진행됐고, 지정 등록시간을 놓치면 응시 의사가 없는 것으로 보고 불합격 처리한다.",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=12&strSeq=3910&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    },
+    {
+     "text": "면접이 끝날 때까지 전자·통신기기를 쓸 수 없고 시험장 밖으로 나갈 수 없다.",
+     "source_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=12&strSeq=3910&strClass=6&strOperYy=2026",
+     "checked_at": "2026-11-30",
+     "source_id": "localgosi-seoul-interview-notice"
+    },
+    {
+     "text": "평정요소는 지방공무원 임용령 제44조③의 5개 요소(정신자세, 전문지식·응용능력, 의사표현의 정확성·논리성, 예의·품행·성실성, 창의력·의지력·발전가능성)를 상·중·하로 평정하고, 같은 영 제50조의3①에 따라 우수/보통/미흡으로 판정한다.",
+     "source_url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=287515",
+     "checked_at": "2026-11-30",
+     "source_id": "law-civil-service-exam-rules"
+    }
+   ],
+   "gaps": [
+    "면접 시간(공고에 없음)",
+    "면접위원 수(공고에 없음)",
+    "인성검사 실시 여부(이 공고에 없음)",
+    "사전조사서 문항·실제 질문 문장(공식 출처 없음)",
+    "면접 분위기·압박 강도(공식 출처에 원래 없음)"
+   ],
+   "source_status": "allowed(localgosi-seoul-interview-notice [eval,serve] 공고 사실 재서술, 공고문·첨부 미저장; law-civil-service-exam-rules)",
+   "company_type_note": "지방자치단체(지방공무원 채용). 공고는 local.gosi.go.kr '합격 및 면접' 게시판"
+  }
+ ],
+ "regional_gaps": [
+  {
+   "company": "부산광역시",
+   "notice_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=11&strSeq=3907&strClass=6&strOperYy=2026",
+   "checked_at": "2026-11-30",
+   "reason": "면접 시행계획 공고문(hwpx)이 배포용(암호화) 문서라 읽지 않음. 상세 페이지 본문에는 면접 형식 없음"
+  },
+  {
+   "company": "세종특별자치시",
+   "notice_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=26&strSeq=3913&strClass=6&strOperYy=2026",
+   "checked_at": "2026-11-30",
+   "reason": "면접 시행계획 공고문(hwpx)이 배포용(암호화) 문서라 읽지 않음. 상세 페이지 본문에는 면접 형식 없음"
+  },
+  {
+   "company": "대전광역시",
+   "notice_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=15&strSeq=3906&strClass=6&strOperYy=2026",
+   "checked_at": "2026-11-30",
+   "reason": "공고문에 면접 형식·시간 없음(인성검사 결과를 면접 참고자료로 제공, 간편 복장 권장, 자기기술서 제출만 기재)"
+  },
+  {
+   "company": "경상남도",
+   "notice_url": "https://local.gosi.go.kr/klid/sihum/exampassView.do?strOperOrgCd=24&strSeq=3900&strClass=6&strOperYy=2026",
+   "checked_at": "2026-11-30",
+   "reason": "호스트 요청 예산(20회) 소진으로 공고문 PDF 미요청"
+  }
+ ]
+}

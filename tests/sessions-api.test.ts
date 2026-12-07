@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { dropCoverLetterQuestions } from "../src/lib/pipeline/setup";
-import { jobCategory } from "../src/lib/jobs";
 import type { QuestionPlanItem, Session } from "../src/lib/types";
 
 // env.ts는 import 시점에 환경 변수를 읽으므로 어떤 모듈보다 먼저 데모·파일 저장소로 고정한다
@@ -68,14 +67,14 @@ describe("POST /api/sessions", () => {
     expect(s.parsed.hasCoverLetter).toBe(false);
     expect(s.plan.length).toBeGreaterThanOrEqual(3);
     expect(s.plan.some((q) => q.source === "coverLetter")).toBe(false);
-    for (const c of jobCategory("care")!.competencies) expect(s.profile.evaluationPoints).toContain(c);
+    expect(s.plan.some((q) => q.source === "review")).toBe(true); // 간호 후기(2026-12-01 데이터)로 질문을 만든다
   });
 
   it("직무 대분류만이면(서류 없음) LLM 파싱을 부르지 않는다", async () => {
     parseSpy.calls = 0;
     const s = await create({ jobCategory: "it" });
     expect(parseSpy.calls).toBe(0);
-    expect(s.parsed.job).toBe("IT·SW·데이터");
+    expect(s.parsed.job).toBe("IT·소프트웨어·데이터");
     expect(s.parsed.jobCategory).toBe("it");
     await create({ jobCategory: "it", material: "백엔드 개발 3년" });
     expect(parseSpy.calls).toBe(1);
@@ -120,5 +119,13 @@ describe("POST /api/sessions", () => {
     });
     expect(s.parsed.jobCategory).toBe("it");
     expect(s.parsed.hasCoverLetter).toBe(true);
+  });
+
+  it("직접 입력한 회사의 분야·규모를 쓰고 모르는 규모는 무시한다", async () => {
+    const s = await create({ jobCategory: "office", company: "한빛은행", industry: "은행", companyType: "공기업" });
+    expect(s.parsed.industry).toBe("은행");
+    expect(s.parsed.companyType).toBe("공기업");
+    const t = await create({ jobCategory: "office", company: "한빛은행", companyType: "재벌" });
+    expect(t.parsed.companyType).toBe("기타");
   });
 });

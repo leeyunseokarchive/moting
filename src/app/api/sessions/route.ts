@@ -7,7 +7,7 @@ import { fallbackParse, parseInputs } from "@/lib/pipeline/parse";
 import { matchReviews } from "@/lib/pipeline/match";
 import { buildSetup } from "@/lib/pipeline/setup";
 import { store } from "@/lib/store";
-import type { InputDoc, Session } from "@/lib/types";
+import { ParsedInputSchema, type InputDoc, type Session } from "@/lib/types";
 
 export const maxDuration = 120;
 
@@ -165,6 +165,9 @@ export async function POST(req: Request) {
         const parsed = docs.length ? await parseInputs(docs) : fallbackParse(docs);
         // 폼에서 직접 고른 값이 문서에서 읽은 값보다 우선한다
         if (field("company")) parsed.company = field("company");
+        if (field("industry")) parsed.industry = field("industry");
+        const companyType = ParsedInputSchema.shape.companyType.unwrap().safeParse(field("companyType"));
+        if (companyType.success) parsed.companyType = companyType.data;
         parsed.job = field("jobDetail") || parsed.job || jobCategory(categoryId)?.label || "";
         parsed.jobCategory = (categoryId || classifyJob(parsed.job) || undefined) as typeof parsed.jobCategory;
 

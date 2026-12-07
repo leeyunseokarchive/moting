@@ -50,9 +50,13 @@ export async function getProviders(): Promise<ProvidersInfo> {
 export type CreateStep = "upload" | "parse" | "match" | "setup";
 
 export type CreateSessionInput = {
-  jobCategory: JobCategoryId;
+  /** 채용공고만 넣으면 비워 둔다. 서버가 공고에서 직무를 읽는다 */
+  jobCategory?: JobCategoryId;
   jobDetail?: string;
   company?: string;
+  /** 목록에 없는 회사를 직접 입력할 때 고른 분야·규모. 비슷한 회사 후기를 찾는 데 쓴다 */
+  industry?: string;
+  companyType?: string;
   posting?: { mode: "url" | "file" | "text"; value: string | File };
   materialText?: string;
   materialFiles?: File[];
@@ -61,9 +65,11 @@ export type CreateSessionInput = {
 /** 면접 만들기: 진행 단계를 콜백으로 알려주고 id를 돌려준다 */
 export async function createSession(input: CreateSessionInput, onStep: (s: CreateStep, detail?: string) => void): Promise<string> {
   const form = new FormData();
-  form.set("jobCategory", input.jobCategory);
+  if (input.jobCategory) form.set("jobCategory", input.jobCategory);
   if (input.jobDetail?.trim()) form.set("jobDetail", input.jobDetail.trim());
   if (input.company?.trim()) form.set("company", input.company.trim());
+  if (input.industry) form.set("industry", input.industry);
+  if (input.companyType) form.set("companyType", input.companyType);
   const p = input.posting;
   if (p) {
     if (p.value instanceof File) form.set("postingFile", p.value);

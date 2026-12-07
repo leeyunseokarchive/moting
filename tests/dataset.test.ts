@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { matchReviews } from "../src/lib/pipeline/match";
 import { buildSetup } from "../src/lib/pipeline/setup";
-import { bankCandidates, bankRoles, companyProfile, datasetReviews, reviewFromRaw, seedReviews } from "../src/lib/seed/dataset";
+import { bankCandidates, bankRoles, companyProfile, datasetReviews, profileCompanies, reviewFromRaw, seedReviews } from "../src/lib/seed/dataset";
 import { SAMPLE_REVIEWS } from "../src/lib/seed/reviews";
 import { FileStore } from "../src/lib/store/file";
 import { ParsedInputSchema, ReviewSchema, type ParsedInput } from "../src/lib/types";
@@ -13,12 +13,12 @@ const parsed = (company: string, job: string, extra: Partial<ParsedInput> = {}) 
   ParsedInputSchema.parse({ company, job, companyType: "대기업", ...extra });
 
 describe("후기 시드", () => {
-  it("186건을 전부 앱 스키마로 옮기고 출처를 남긴다", () => {
+  it("1,642건을 전부 앱 스키마로 옮기고 출처를 남긴다", () => {
     const all = datasetReviews();
-    expect(all).toHaveLength(186);
+    expect(all).toHaveLength(1642);
     for (const r of all) expect(ReviewSchema.safeParse(r).success).toBe(true);
-    expect(new Set(all.map((r) => r.id)).size).toBe(186);
-    expect(new Set(all.map((r) => r.source))).toEqual(new Set(["잡코리아", "velog"]));
+    expect(new Set(all.map((r) => r.id)).size).toBe(1642);
+    expect(new Set(all.map((r) => r.source))).toEqual(new Set(["잡코리아", "사람인", "인크루트", "velog"]));
   });
 
   it("약칭 후기도 공식 회사명과 기업 유형으로 묶는다", () => {
@@ -28,8 +28,20 @@ describe("후기 시드", () => {
     expect(datasetReviews().some((r) => r.company === "한국인터넷진흥원(KISA)")).toBe(true);
   });
 
+  it("모든 후기가 대분류와 기업 유형을 가진다", () => {
+    for (const r of datasetReviews()) {
+      expect(r.jobCategory, r.job).toBeDefined();
+      // 민간 병원·소규모 기관(13곳)은 데이터에도 기타로 들어 있다
+      if (r.companyType === "기타") expect(r.industry, r.company).toBeTruthy();
+    }
+    const crew = datasetReviews().filter((r) => r.company === "진에어");
+    expect(crew.length).toBeGreaterThan(0);
+    expect(new Set(crew.map((r) => r.jobCategory))).toEqual(new Set(["sales"]));
+    expect(crew[0].industry).toBe("항공(LCC)");
+  });
+
   it("예시 후기를 유지한다", () => {
-    expect(seedReviews()).toHaveLength(186 + SAMPLE_REVIEWS.length);
+    expect(seedReviews()).toHaveLength(1642 + SAMPLE_REVIEWS.length);
   });
 
   it("매칭은 내용 없는 후기로 자리를 채우지 않는다", () => {
@@ -41,6 +53,29 @@ describe("후기 시드", () => {
 });
 
 describe("회사 프로필", () => {
+  it("2차 프로필 파일도 읽고 1차 프로필이 우선한다", () => {
+    expect(companyProfile("인사혁신처")?.stages.length).toBeGreaterThan(0);
+    expect(companyProfile("롯데쇼핑")?.companyType).toBe("대기업");
+    expect(companyProfile("국민건강보험공단")?.industry).toBe("사회보험");
+    expect(companyProfile("한국전력공사")?.industry).toBe("전력·에너지");
+  });
+
+  it("후기 없는 기관을 대분류별 회사 카드 후보로 준다", () => {
+    const care = profileCompanies("care").map((c) => c.company);
+    expect(care).toEqual(expect.arrayContaining(["국립중앙의료원", "경찰청"]));
+    expect(profileCompanies("office").map((c) => c.company)).toContain("인사혁신처");
+    for (const c of profileCompanies("office")) expect(c.reviewCount).toBe(0);
+    expect(profileCompanies("office").map((c) => c.company)).not.toContain("KISA");
+  });
+
+  it("같은 병원의 사무·간호 프로필을 대분류로 고른다", () => {
+    expect(companyProfile("경북대학교병원", "care")?.jobCategory).toBe("care");
+    expect(companyProfile("경북대학교병원", "office")?.jobCategory).toBe("office");
+    expect(profileCompanies("care").map((c) => c.company)).toEqual(expect.arrayContaining(["전남대학교병원", "국립암센터"]));
+    const care = profileCompanies("care").map((c) => c.company);
+    expect(new Set(care).size).toBe(care.length);
+  });
+
   it("약칭으로 찾고 대체 후보까지 본다", () => {
     expect(companyProfile("삼성전자")?.evaluation_points).toContain("조직 적합성");
     expect(companyProfile("ETRI")?.company).toContain("한국전자통신연구원");
@@ -145,7 +180,7 @@ describe("직무 대분류 필드", () => {
   it("job_category를 읽고, 없으면 직무명으로 분류한다", () => {
     expect(reviewFromRaw(raw({ job: "개발", job_category: "care" })).jobCategory).toBe("care");
     expect(reviewFromRaw(raw({})).jobCategory).toBe("care");
-    expect(datasetReviews().every((r) => r.jobCategory === "it")).toBe(true);
+    expect(reviewFromRaw(raw({ job: "객실승무원", job_family: "service_crew" })).jobCategory).toBe("sales");
   });
   it("job_category가 올바른 분류 id가 아니면 직무명으로 분류한다", () => {
     expect(reviewFromRaw(raw({ job_category: "it " })).jobCategory).toBe("care");

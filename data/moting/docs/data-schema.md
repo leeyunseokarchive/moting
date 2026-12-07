@@ -55,17 +55,19 @@ DB는 파생물이다. `data/moting.db`를 지우고 시드 로더를 다시 돌
 ### 1.3 kind = review
 MVP에서 수집 소스 없음(후기 사이트 전부 blocked/needs_review). 생기면 추출 질문을 1.1 레코드(`question_origin: "extracted"`)로 내고, 원문은 저장하지 않는다.
 
-### 1.4 kind = interview_review (수작업 후기)
-사람이 직접 열람한 후기를 붙여넣으면 사실만 정리해 `data/processed/interview_reviews.jsonl`에 쌓는다(`crawler/manual_reviews.py`). 원문은 저장하지 않고, 질문은 짧은 사실 문장으로, 분위기는 우리 말로 요약한다. 시연 회사 9곳 + KISA, 직무 `개발`.
+### 1.4 kind = interview_review (수작업·크롤링 후기)
+사람이 직접 열람하거나 크롤러가 받은 후기에서 사실만 정리해 `data/processed/interview_reviews.jsonl`에 쌓는다(`crawler/manual_reviews.py`). 원문은 저장하지 않고, 질문은 짧은 사실 문장으로, 분위기는 우리 말로 요약한다. 1차(2026-10-30)는 시연 회사 10곳·직무 개발, 2차(2026-11-30~)는 **직종(`job_family`) 10개 × 회사 약 40곳**(`crawler/moting_crawler/registry.py` COMPANIES).
 
 | 필드 | 타입 | 설명 |
 |------|------|------|
 | id | string | sha1(company·job·stage·interview_date·format.notes·정렬된 questions)[:16], 중복 제거용 |
 | kind | string | `interview_review` |
-| company | string | 네이버·카카오·토스·삼성전자·LG전자·SK하이닉스·ETRI·한전KDN·한국전력공사·KISA |
-| category | string | `it`·`large`·`public` (company에서 자동) |
-| job | string | 원 후기의 직무 표기(기본 `개발`) |
-| job_category | string\|null | (선택) 직무 대분류 `office`·`sales`·`it`·`rnd`·`production`·`creative`·`care`. 없으면 로더가 job 문자열로 분류(`src/lib/jobs.ts`). 위 `category`(기업 유형)와 별개 |
+| company | string | `registry.COMPANIES`의 표기(별칭은 저장 시 canonical로 치환). 공무원은 발행 기관명(인사혁신처·서울특별시·경찰청) — 앱 `parse.ts`가 공고에서 기관명을 company로 뽑고 `sameName` 부분 일치로 매칭하기 때문 |
+| job_family | string | **2차 신규, 필수.** 직종: `sw_dev, hw_eng, public_admin, civil_service, finance, sales_marketing, hr_admin, nursing, mfg_eng, service_crew` (+`accounting`은 어휘에 남아 있으나 2026-11-30 수집 대상에서 제외) |
+| company_type | string | **2차 신규.** 앱 `ParsedInputSchema.companyType`과 같은 enum: `대기업·중견기업·공기업·스타트업·외국계·기타`. 레지스트리에서 자동 |
+| industry | string | **2차 신규.** 업종 한 단어(은행·회계법인·병원·전력·공무원 등). 앱 match.ts 3단계(비슷한 업종·기업유형의 같은 직무) 매칭에 쓴다. 레지스트리에서 자동 |
+| category | string | `it`·`large`·`public`·`other` (1차 호환용, company_type에서 자동) |
+| job | string | 원 후기의 직무 표기(예: `개발`, `9급 일반행정`, `간호사`, `영업관리`) |
 | stage | string\|null | 면접 단계(예: 1차 기술면접, 임원면접) |
 | format | object | `{interviewers: int\|null, duration_min: int\|null, mode: 대면\|온라인\|혼합\|null, coding_test: bool\|null, notes: string}` |
 | questions | string[] | 받은 질문 |
@@ -77,6 +79,12 @@ MVP에서 수집 소스 없음(후기 사이트 전부 blocked/needs_review). �
 | source_url | string\|null | 열람한 페이지 |
 | entered_by | string | `manual-paste` |
 | added_at | string | ISO 8601 |
+
+### 1.5 company_profiles_public.json (잡알리오 공고 기반 공공기관 전형 프로필, 2차)
+`crawler/build_profiles_from_alio.py`가 `jd_alio-recruitment-api.jsonl`의 전형절차(`screening`) 필드로 자동 생성. 공공데이터(이용허락 제한 없음)라 원문 줄을 그대로 둔다. 1차 수작업 `company_profiles.json`과 같은 회사 객체 구조(`company, category, companyType, industry, job, stages[], interviewerCount, evaluation_points, facts[], gaps, source_status`)에 `job_family`, `alio_name`, `posting{title, posted_at, external_id}`, `screening_raw`(원문, 검토용)를 더했다. `stages`는 규칙 기반 추출이라 사람 검토 전 상태(`version: 2.0-draft`).
+
+### 1.6 질문 `role` 추가(2차)
+1.1의 `role` 어휘에 `public_admin, civil_service, accounting, nursing, hw_eng, mfg_eng, service_crew`를 더한다(`service_crew`는 승무원·객실서비스, 2026-11-30 회계 직종 대체). 직종(`job_family`) → role 대응은 `registry.JOB_FAMILIES[*].roles`. 인성·공통은 기존 `general`. **앱 `src/lib/seed/dataset.ts`의 `ROLE_PATTERNS`에 비IT 직무명 패턴이 없으면 비IT 직무의 질문 은행이 0건이 되므로** 앱 팀이 함께 추가해야 한다(예: `간호→nursing`, `승무원|객실→service_crew`, `회계|세무→accounting`, `행정|사무→public_admin`, `공무원|9급|7급→civil_service`, `은행|금융→finance`, `공정|설비|회로|반도체→hw_eng`, `생산|품질|기계→mfg_eng`).
 
 ## 2. DB 테이블 (SQLite, ADR 0005)
 

@@ -49,11 +49,23 @@ export class SupabaseStore implements Store {
 
   async listReviews(filter?: { status?: Review["status"] }): Promise<Review[]> {
     await this.seed();
-    let q = this.db.from("reviews").select("data").order("created_at", { ascending: false }).limit(5000);
-    if (filter?.status) q = q.eq("status", filter.status);
-    const { data, error } = await q;
-    if (error) throw new Error(`후기를 불러오지 못했습니다: ${error.message}`);
-    return (data ?? []).flatMap((row) => {
+    // PostgREST는 한 번에 최대 1,000행만 준다. 넘으면 오래된 후기(1차 데이터)가 잘리므로 페이지로 나눠 모두 읽는다
+    const PAGE = 1000;
+    const rows: { data: unknown }[] = [];
+    for (let from = 0; ; from += PAGE) {
+      let q = this.db
+        .from("reviews")
+        .select("data")
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, from + PAGE - 1);
+      if (filter?.status) q = q.eq("status", filter.status);
+      const { data, error } = await q;
+      if (error) throw new Error(`후기를 불러오지 못했습니다: ${error.message}`);
+      rows.push(...(data ?? []));
+      if (!data || data.length < PAGE) break;
+    }
+    return rows.flatMap((row) => {
       const p = ReviewSchema.safeParse(row.data);
       return p.success ? [p.data] : [];
     });
