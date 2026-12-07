@@ -63,7 +63,7 @@ MVP에서 수집 소스 없음(후기 사이트 전부 blocked/needs_review). �
 | id | string | sha1(company·job·stage·interview_date·format.notes·정렬된 questions)[:16], 중복 제거용 |
 | kind | string | `interview_review` |
 | company | string | `registry.COMPANIES`의 표기(별칭은 저장 시 canonical로 치환). 공무원은 발행 기관명(인사혁신처·서울특별시·경찰청) — 앱 `parse.ts`가 공고에서 기관명을 company로 뽑고 `sameName` 부분 일치로 매칭하기 때문 |
-| job_family | string | **2차 신규, 필수.** 직종: `sw_dev, hw_eng, public_admin, civil_service, finance, sales_marketing, hr_admin, nursing, mfg_eng, service_crew` (+`accounting`은 어휘에 남아 있으나 2026-11-30 수집 대상에서 제외) |
+| job_family | string | **2차 신규, 필수.** 직종: `sw_dev, hw_eng, public_admin, civil_service, finance, sales_marketing, hr_admin, nursing, mfg_eng, service_crew, creative`(디자인·영상·콘텐츠·미디어, 2026-12-07) (+`accounting`은 어휘에 남아 있으나 2026-11-30 수집 대상에서 제외) |
 | company_type | string | **2차 신규.** 앱 `ParsedInputSchema.companyType`과 같은 enum: `대기업·중견기업·공기업·스타트업·외국계·기타`. 레지스트리에서 자동 |
 | industry | string | **2차 신규.** 업종 한 단어(은행·회계법인·병원·전력·공무원 등). 앱 match.ts 3단계(비슷한 업종·기업유형의 같은 직무) 매칭에 쓴다. 레지스트리에서 자동 |
 | category | string | `it`·`large`·`public`·`other` (1차 호환용, company_type에서 자동) |
@@ -84,7 +84,7 @@ MVP에서 수집 소스 없음(후기 사이트 전부 blocked/needs_review). �
 `crawler/build_profiles_from_alio.py`가 `jd_alio-recruitment-api.jsonl`의 전형절차(`screening`) 필드로 자동 생성. 공공데이터(이용허락 제한 없음)라 원문 줄을 그대로 둔다. 1차 수작업 `company_profiles.json`과 같은 회사 객체 구조(`company, category, companyType, industry, job, stages[], interviewerCount, evaluation_points, facts[], gaps, source_status`)에 `job_family`, `alio_name`, `posting{title, posted_at, external_id}`, `screening_raw`(원문, 검토용)를 더했다. `stages`는 규칙 기반 추출이라 사람 검토 전 상태(`version: 2.0-draft`).
 
 ### 1.6 질문 `role` 추가(2차)
-1.1의 `role` 어휘에 `public_admin, civil_service, accounting, nursing, hw_eng, mfg_eng, service_crew`를 더한다(`service_crew`는 승무원·객실서비스, 2026-11-30 회계 직종 대체). 직종(`job_family`) → role 대응은 `registry.JOB_FAMILIES[*].roles`. 인성·공통은 기존 `general`. **앱 `src/lib/seed/dataset.ts`의 `ROLE_PATTERNS`에 비IT 직무명 패턴이 없으면 비IT 직무의 질문 은행이 0건이 되므로** 앱 팀이 함께 추가해야 한다(예: `간호→nursing`, `승무원|객실→service_crew`, `회계|세무→accounting`, `행정|사무→public_admin`, `공무원|9급|7급→civil_service`, `은행|금융→finance`, `공정|설비|회로|반도체→hw_eng`, `생산|품질|기계→mfg_eng`).
+1.1의 `role` 어휘에 `public_admin, civil_service, accounting, nursing, hw_eng, mfg_eng, service_crew, creative`를 더한다(`service_crew`는 승무원·객실서비스, `creative`는 디자인·영상·콘텐츠). 직종(`job_family`) → role 대응은 `registry.JOB_FAMILIES[*].roles`. 인성·공통은 기존 `general`. **앱 `src/lib/seed/dataset.ts`의 `ROLE_PATTERNS`에 비IT 직무명 패턴이 없으면 비IT 직무의 질문 은행이 0건이 되므로** 앱 팀이 함께 추가해야 한다(예: `간호→nursing`, `승무원|객실→service_crew`, `회계|세무→accounting`, `행정|사무→public_admin`, `공무원|9급|7급→civil_service`, `은행|금융→finance`, `공정|설비|회로|반도체→hw_eng`, `생산|품질|기계→mfg_eng`).
 
 ## 2. DB 테이블 (SQLite, ADR 0005)
 

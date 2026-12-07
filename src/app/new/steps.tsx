@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
+  Bank,
   Briefcase,
+  Buildings,
+  CaretDown,
   Check,
   Code,
   Compass,
@@ -12,10 +15,9 @@ import {
   Flask,
   HandHeart,
   Handshake,
-  Bank,
-  Buildings,
-  AirplaneTilt,
+  Headset,
   LinkSimple,
+  MagnifyingGlass,
   PenNib,
   PencilSimple,
   X,
@@ -24,7 +26,7 @@ import {
 import { Spinner } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/controls";
 import { JOB_CATEGORIES, type JobCategoryId } from "@/lib/jobs";
-import type { CompanyOption } from "@/lib/companies";
+import { searchCompanies, splitTop, type CompanyOption } from "@/lib/companies";
 
 const JOB_ICON: Record<JobCategoryId, Icon> = {
   it: Code,
@@ -34,7 +36,7 @@ const JOB_ICON: Record<JobCategoryId, Icon> = {
   public: Buildings,
   office: Briefcase,
   sales: Handshake,
-  service: AirplaneTilt,
+  service: Headset,
   care: HandHeart,
   creative: PenNib,
 };
@@ -124,24 +126,10 @@ function RadioCards<T extends string>({
 export function JobStep({
   category,
   onCategory,
-  detail,
-  onDetail,
 }: {
   category: JobCategoryId | null;
   onCategory: (id: JobCategoryId) => void;
-  detail: string;
-  onDetail: (v: string) => void;
 }) {
-  // 좁은 화면에서는 세부 직무 칸이 카드 아래 화면 밖에 생긴다. 처음 고를 때 한 번만 보이게 끌어온다.
-  const detailRef = useRef<HTMLLabelElement>(null);
-  const shown = useRef(Boolean(category));
-  useEffect(() => {
-    if (!category || shown.current) return;
-    shown.current = true;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    detailRef.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
-  }, [category]);
-
   return (
     <div className="space-y-6">
       <RadioCards
@@ -178,19 +166,6 @@ export function JobStep({
         }}
       />
 
-      {category && (
-        <label ref={detailRef} className="rise block scroll-mb-6 space-y-1.5">
-          <span className="block text-[14px] font-medium text-ink-2">
-            세부 직무 <span className="font-normal text-ink-2">(선택)</span>
-          </span>
-          <input
-            value={detail}
-            onChange={(e) => onDetail(e.target.value)}
-            placeholder="예) 백엔드 개발자, 일반 행원"
-            className="field h-12 rounded-[var(--radius-md)] px-4 text-[16px]"
-          />
-        </label>
-      )}
     </div>
   );
 }
@@ -203,13 +178,20 @@ export function CompanyStep({
   onPick,
   custom,
   onCustom,
+  detail,
+  onDetail,
 }: {
   category: JobCategoryId;
   pick: string;
   onPick: (v: string) => void;
   custom: CustomCompany;
   onCustom: (patch: Partial<CustomCompany>) => void;
+  detail: string;
+  onDetail: (v: string) => void;
 }) {
+  const [query, setQuery] = useState("");
+  // null: 아직 안 누름. 이때는 고른 회사가 더보기 안에 있으면 펼친 채로 둔다(이전 단계에서 돌아온 경우)
+  const [more, setMore] = useState<boolean | null>(null);
   const [data, setData] = useState<Companies>({ category, list: null, error: false });
   useEffect(() => {
     let live = true;
@@ -225,6 +207,18 @@ export function CompanyStep({
   const loading = data.category !== category || data.list === null;
   const list = loading ? [] : (data.list ?? []);
   const byName = new Map(list.map((c) => [c.company, c]));
+  const { top, rest } = splitTop(list);
+  const q = query.trim();
+  const hits = q ? searchCompanies(list, q) : [];
+  const open = more ?? (pick === CUSTOM || rest.some((c) => c.company === pick));
+  const shown = q ? hits : open ? [...top, ...rest] : top;
+  const withCustom = Boolean(q) || open || rest.length === 0;
+
+  function choose(v: string) {
+    // 검색어로 못 찾은 회사는 그 이름을 직접 입력 칸에 채워 준다
+    if (v === CUSTOM && q && !custom.name.trim()) onCustom({ name: q });
+    onPick(v);
+  }
 
   return (
     <div className="space-y-6">
@@ -250,6 +244,28 @@ export function CompanyStep({
         </div>
       ) : (
         <>
+          <div className="relative flex items-center">
+            <MagnifyingGlass size={18} className="pointer-events-none absolute left-4 text-ink-3" />
+            <input
+              type="search"
+              aria-label="회사 이름으로 찾기"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="회사 이름으로 찾기"
+              autoComplete="off"
+              className="field h-12 rounded-[var(--radius-md)] pl-11 pr-12 text-[16px] [&::-webkit-search-cancel-button]:appearance-none"
+            />
+            {query && (
+              <button
+                type="button"
+                aria-label="검색어 지우기"
+                onClick={() => setQuery("")}
+                className="pop absolute right-2 grid size-9 cursor-pointer place-items-center rounded-full text-ink-3 hover:bg-canvas hover:text-ink"
+              >
+                <X size={16} weight="bold" />
+              </button>
+            )}
+          </div>
           {list.length === 0 && (
             <p className="fade rounded-[var(--radius-md)] bg-white/60 px-4 py-3 text-[15px] text-ink-2">
               {data.error
@@ -257,11 +273,16 @@ export function CompanyStep({
                 : "아직 이 직무의 면접 정보가 없어요. 회사를 직접 입력하거나 건너뛰세요"}
             </p>
           )}
+          {q && list.length > 0 && (
+            <p aria-live="polite" className="fade text-[14px] text-ink-2">
+              {hits.length ? `'${q}' 검색 결과 ${hits.length}곳` : `'${q}'에 맞는 회사가 없어요. 직접 입력으로 이어 갈 수 있어요`}
+            </p>
+          )}
           <RadioCards
             label="회사"
             value={pick}
-            options={[...list.map((c) => c.company), CUSTOM]}
-            onChange={onPick}
+            options={[...shown.map((c) => c.company), ...(withCustom ? [CUSTOM] : [])]}
+            onChange={choose}
             className="grid grid-cols-2 gap-3 sm:grid-cols-3"
             render={(name) => {
               const c = byName.get(name);
@@ -269,7 +290,9 @@ export function CompanyStep({
                 return (
                   <span className="flex h-full min-h-[60px] flex-col justify-between gap-2 pr-6">
                     <PencilSimple size={18} className="text-accent" />
-                    <span className="block text-[15px] font-semibold text-ink">다른 회사 직접 입력</span>
+                    <span className="block break-keep text-[15px] font-semibold text-ink [overflow-wrap:anywhere]">
+                      {q ? `'${q}' 직접 입력` : "다른 회사 직접 입력"}
+                    </span>
                   </span>
                 );
               return (
@@ -278,7 +301,7 @@ export function CompanyStep({
                     {c.company}
                   </span>
                   <span className="mt-0.5 block truncate text-[13px] text-ink-2">
-                    {[c.industry, c.companyType].filter(Boolean).join(" · ") || " "}
+                    {[c.industry, c.companyType].filter(Boolean).join(" · ") || " "}
                   </span>
                   {c.reviewCount > 0 ? (
                     <span className="tabular mt-3 block text-[13px] font-medium text-accent">후기 {c.reviewCount}개</span>
@@ -289,6 +312,19 @@ export function CompanyStep({
               );
             }}
           />
+          {!q && rest.length > 0 && (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => setMore(!open)}
+                className="chip inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full bg-white px-5 text-[15px] font-medium text-ink shadow-[var(--shadow-card)]"
+              >
+                {open ? "접기" : `더보기 · ${rest.length}곳`}
+                <CaretDown size={14} weight="bold" className={`transition-transform duration-[var(--dur-base)] ${open ? "rotate-180" : ""}`} />
+              </button>
+            </div>
+          )}
         </>
       )}
 
@@ -309,6 +345,18 @@ export function CompanyStep({
           <p className="text-[13px] text-ink-2">분야와 규모를 고르면 후기가 없는 회사도 비슷한 회사의 면접 후기로 면접장을 꾸립니다.</p>
         </div>
       )}
+
+      <label className="block space-y-1.5">
+        <span className="block text-[14px] font-medium text-ink-2">
+          세부 직무 <span className="font-normal text-ink-2">(선택)</span>
+        </span>
+        <input
+          value={detail}
+          onChange={(e) => onDetail(e.target.value)}
+          placeholder="예) 백엔드 개발자, 일반 행원"
+          className="field h-12 rounded-[var(--radius-md)] px-4 text-[16px]"
+        />
+      </label>
     </div>
   );
 }

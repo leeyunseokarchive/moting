@@ -226,7 +226,7 @@ export default function NewSessionPage() {
               />
             )}
             {step === "job" && (
-              <JobStep category={category} onCategory={chooseCategory} detail={jobDetail} onDetail={setJobDetail} />
+              <JobStep category={category} onCategory={chooseCategory} />
             )}
             {step === "company" && category && (
               <CompanyStep
@@ -235,6 +235,8 @@ export default function NewSessionPage() {
                 onPick={setPick}
                 custom={custom}
                 onCustom={(patch) => setCustom((prev) => ({ ...prev, ...patch }))}
+                detail={jobDetail}
+                onDetail={setJobDetail}
               />
             )}
             {step === "material" && (

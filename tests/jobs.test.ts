@@ -4,12 +4,14 @@ import { JOB_CATEGORIES, categoryOfFamily, classifyJob, jobCategory } from "../s
 
 describe("직무 대분류", () => {
   it("10개, 정해진 순서", () => {
-    expect(JOB_CATEGORIES.map((c) => c.id)).toEqual(["it", "rnd", "production", "finance", "public", "office", "sales", "service", "care", "creative"]);
+    expect(JOB_CATEGORIES.map((c) => c.id)).toEqual(["it", "rnd", "production", "office", "public", "finance", "sales", "service", "care", "creative"]);
     for (const c of JOB_CATEGORIES) {
       expect(c.competencies).toHaveLength(4);
       expect(c.examples).toHaveLength(2);
     }
     expect(jobCategory("care")?.label).toBe("보건·복지·교육");
+    expect(jobCategory("office")?.label).toBe("경영·사무·법무");
+    expect(jobCategory("public")?.label).toBe("공공·행정");
     expect(jobCategory("nope")).toBeUndefined();
   });
 
@@ -32,7 +34,8 @@ describe("직무 대분류", () => {
     ["hr_admin", "구매", "office"],
     ["public_admin", "사무담당자", "public"],
     ["mfg_eng", "생산직종사자", "production"],
-    ["mfg_eng", "품질관리자", "rnd"],
+    ["mfg_eng", "품질관리자", "production"],
+    ["mfg_eng", "기계설계", "rnd"],
     ["civil_service", "공무원 경찰청", "public"],
     ["civil_service", "공무원 인사혁신처", "public"],
     ["nursing", "간호", "care"],
@@ -51,7 +54,7 @@ describe("직무 대분류", () => {
     ["아무말", null],
     ["연구개발", "rnd"],
     ["신약 개발", "rnd"],
-    ["품질 엔지니어", "rnd"],
+    ["품질 엔지니어", "production"],
     ["기계 설계 엔지니어", "rnd"],
     ["생산 설비 엔지니어", "production"],
     ["웹툰 작가", "creative"],
@@ -61,6 +64,8 @@ describe("직무 대분류", () => {
     ["객실승무원(인턴)", "service"],
     ["자재구매", "office"],
     ["홍보", "sales"],
+    ["세무회계", "office"],
+    ["법무팀", "office"],
     ["9급 일반행정", "public"],
     ["소방공무원", "public"],
     ["호텔리어", "service"],

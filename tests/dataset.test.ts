@@ -13,11 +13,11 @@ const parsed = (company: string, job: string, extra: Partial<ParsedInput> = {}) 
   ParsedInputSchema.parse({ company, job, companyType: "대기업", ...extra });
 
 describe("후기 시드", () => {
-  it("1,642건을 전부 앱 스키마로 옮기고 출처를 남긴다", () => {
+  it("1,984건을 전부 앱 스키마로 옮기고 출처를 남긴다", () => {
     const all = datasetReviews();
-    expect(all).toHaveLength(1642);
+    expect(all).toHaveLength(1984);
     for (const r of all) expect(ReviewSchema.safeParse(r).success).toBe(true);
-    expect(new Set(all.map((r) => r.id)).size).toBe(1642);
+    expect(new Set(all.map((r) => r.id)).size).toBe(1984);
     expect(new Set(all.map((r) => r.source))).toEqual(new Set(["잡코리아", "사람인", "인크루트", "velog"]));
   });
 
@@ -40,6 +40,11 @@ describe("후기 시드", () => {
     expect(crew[0].industry).toBe("항공(LCC)");
   });
 
+  it("크리에이티브 직종 후기는 creative로 들어간다", () => {
+    const creative = datasetReviews().filter((r) => r.jobCategory === "creative");
+    expect(creative.length).toBeGreaterThanOrEqual(300);
+  });
+
   it("저장소에 옛 분류로 남은 시드 후기를 지금 분류로 바꾸고 상태는 둔다", () => {
     const bank = datasetReviews().find((r) => r.company === "KB국민은행")!;
     const stale = { ...bank, jobCategory: "office" as const, status: "rejected" as const };
@@ -51,7 +56,7 @@ describe("후기 시드", () => {
   });
 
   it("예시 후기를 유지한다", () => {
-    expect(seedReviews()).toHaveLength(1642 + SAMPLE_REVIEWS.length);
+    expect(seedReviews()).toHaveLength(1984 + SAMPLE_REVIEWS.length);
   });
 
   it("매칭은 내용 없는 후기로 자리를 채우지 않는다", () => {

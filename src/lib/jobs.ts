@@ -31,35 +31,35 @@ export const JOB_CATEGORIES: readonly {
   },
   {
     id: "production",
-    label: "생산·제조·물류·현장",
+    label: "생산·제조·품질",
     type: "현장·프로세스형",
-    examples: ["생산관리", "물류"],
+    examples: ["생산관리", "품질관리"],
     ncs: ["운전·운송", "경비·청소", "섬유·의복", "식품가공", "인쇄·목재·가구·공예", "환경·에너지·안전", "농림어업"],
     competencies: ["성실성", "매뉴얼 준수", "돌발·안전 이슈 대처", "현장 팀워크"],
   },
   {
-    id: "finance",
-    label: "금융·은행",
-    type: "신뢰·규정준수형",
-    examples: ["은행원", "금융공기업"],
-    ncs: ["금융·보험"],
-    competencies: ["숫자·규정 정확성", "고객 신뢰 형성", "리스크 감수성", "세일즈·상담 역량"],
+    id: "office",
+    label: "경영·사무·법무",
+    type: "기획·관리형",
+    examples: ["인사·회계", "법무·세무"],
+    ncs: ["사업관리", "경영·회계·사무", "법률"],
+    competencies: ["논리적 사고", "데이터 기반 의사결정", "이해관계 조정", "규정·윤리 준수"],
   },
   {
     id: "public",
-    label: "공공기관·공무원",
+    label: "공공·행정",
     type: "공익·규정형",
-    examples: ["공공기관 사무행정", "9급 공무원"],
+    examples: ["공공기관 사무행정", "9급 행정직"],
     ncs: ["법률·행정", "경영·회계·사무", "경찰·소방 대민"],
     competencies: ["공직 윤리·청렴", "민원·갈등 대응", "규정 이해와 적용", "조직 적합성"],
   },
   {
-    id: "office",
-    label: "경영지원·사무",
-    type: "기획·관리형",
-    examples: ["인사·총무", "회계·재무"],
-    ncs: ["사업관리", "경영·회계·사무"],
-    competencies: ["논리적 사고", "데이터 기반 의사결정", "이해관계 조정", "규정·윤리 준수"],
+    id: "finance",
+    label: "금융·보험",
+    type: "신뢰·규정준수형",
+    examples: ["은행 창구", "여신·수신"],
+    ncs: ["금융·보험"],
+    competencies: ["숫자·규정 정확성", "고객 신뢰 형성", "리스크 감수성", "세일즈·상담 역량"],
   },
   {
     id: "sales",
@@ -71,9 +71,9 @@ export const JOB_CATEGORIES: readonly {
   },
   {
     id: "service",
-    label: "서비스·항공",
+    label: "고객서비스",
     type: "고객응대·태도형",
-    examples: ["객실승무원", "호텔·공항 서비스"],
+    examples: ["객실승무원", "호텔·공항"],
     ncs: ["이용·숙박·여행·오락·스포츠", "음식서비스"],
     competencies: ["공감 능력", "표정·자세·발성", "돌발 상황 대처", "팀워크·협조"],
   },
@@ -126,9 +126,9 @@ const RULES: [JobCategoryId, RegExp][] = [
   // 사업개발은 사업관리 계열(office)로 둔다
   ["office", /사무|행정|경영|회계|재무|인사|총무|구매|자재|전략|기획|법무|감사|세무|자금|사업/],
   ["sales", /영업|마케팅|마케터|판매|서비스|고객|브랜드|광고|홍보|외식|(?<![a-z])(?:md|cs|bm)(?![a-z])/i],
-  // 생산 설비 엔지니어는 production, 품질 엔지니어는 rnd(품질·안전 의식)로 둔다
-  ["production", /생산|제조|물류|운전|운송|경비|청소|현장|가공|환경|안전|농림|조립|설비/],
-  ["rnd", /연구|r&d|신약|기계|설계|재료|화학|바이오|전기|전자|반도체|건설|토목|건축|공정|품질/i],
+  // 생산 설비·품질 엔지니어는 production, 설계·공정 엔지니어는 rnd로 둔다
+  ["production", /생산|제조|품질|물류|운전|운송|경비|청소|현장|가공|환경|안전|농림|조립|설비/],
+  ["rnd", /연구|r&d|신약|기계|설계|재료|화학|바이오|전기|전자|반도체|건설|토목|건축|공정/i],
   ["it", new RegExp(`${IT_WEAK}|${word("data")}`, "i")],
 ];
 
@@ -138,7 +138,7 @@ export function classifyJob(text: string): JobCategoryId | null {
 
 /**
  * 데이터 팀의 직종(job_family, data/moting/docs/data-distribution.md) → 앱 대분류.
- * 생산·품질·기계는 직무명이 생산 쪽이면 production, 아니면 rnd. 공무원은 경찰이면 care, 아니면 office.
+ * 생산·품질·기계는 직무명이 생산·품질 쪽이면 production, 아니면 rnd. 공무원·공공기관 사무행정은 public.
  */
 export function categoryOfFamily(family: string | undefined, text: string): JobCategoryId | null {
   switch (family) {
@@ -161,6 +161,8 @@ export function categoryOfFamily(family: string | undefined, text: string): JobC
       return classifyJob(text) === "production" ? "production" : "rnd";
     case "nursing":
       return "care";
+    case "creative":
+      return "creative";
     default:
       return null;
   }
