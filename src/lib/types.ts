@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /* ───────── 입력 ───────── */
 
-export const JobCategoryEnum = z.enum(["office", "sales", "it", "rnd", "production", "creative", "care"]);
+export const JobCategoryEnum = z.enum(["it", "rnd", "production", "finance", "public", "office", "sales", "service", "care", "creative"]);
 
 export const InputDocSchema = z.object({
   kind: z.enum(["posting", "coverLetter", "resume", "guideEmail", "review", "material"]),

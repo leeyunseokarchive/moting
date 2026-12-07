@@ -118,8 +118,9 @@ function formatText({ interviewers, duration_min, mode, coding_test, notes }: Ra
 }
 
 export function reviewFromRaw(r: RawReview): Review {
+    // 10개 대분류(2026-12): job_family 매핑을 먼저 쓴다. 저장된 job_category는 옛 7분류 값("office"에 금융·공공이 섞임)일 수 있다.
     const jobCategory =
-      (r.job_category && isJobCategory(r.job_category) ? r.job_category : (categoryOfFamily(r.job_family, r.job) ?? classifyJob(r.job))) ??
+      (categoryOfFamily(r.job_family, r.job) ?? (r.job_category && isJobCategory(r.job_category) ? r.job_category : classifyJob(r.job))) ??
       undefined;
     const profile = companyProfile(r.company, jobCategory);
     return {
@@ -146,6 +147,17 @@ export function reviewFromRaw(r: RawReview): Review {
 export const datasetReviews = once<Review[]>(() => readLines<RawReview>("interview_reviews.jsonl").map(reviewFromRaw));
 
 export const seedReviews = once<Review[]>(() => [...SAMPLE_REVIEWS, ...datasetReviews()]);
+
+const seedById = once(() => new Map(seedReviews().map((r) => [r.id, r])));
+
+/**
+ * 저장소에 먼저 들어간 시드 후기는 그때 코드로 계산한 분류·업종을 품고 있다(분류 체계가 바뀌어도 그대로).
+ * 코드가 계산하는 칸만 지금 값으로 바꾸고, 검수 상태 등 저장된 나머지는 둔다.
+ */
+export function refreshSeedFields(r: Review): Review {
+  const seed = seedById().get(r.id);
+  return seed ? { ...r, jobCategory: seed.jobCategory, industry: seed.industry, companyType: seed.companyType } : r;
+}
 
 const bank = once<BankQuestion[]>(() =>
   fs

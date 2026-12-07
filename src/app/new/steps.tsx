@@ -12,6 +12,9 @@ import {
   Flask,
   HandHeart,
   Handshake,
+  Bank,
+  Buildings,
+  AirplaneTilt,
   LinkSimple,
   PenNib,
   PencilSimple,
@@ -24,13 +27,16 @@ import { JOB_CATEGORIES, type JobCategoryId } from "@/lib/jobs";
 import type { CompanyOption } from "@/lib/companies";
 
 const JOB_ICON: Record<JobCategoryId, Icon> = {
-  office: Briefcase,
-  sales: Handshake,
   it: Code,
   rnd: Flask,
   production: Factory,
-  creative: PenNib,
+  finance: Bank,
+  public: Buildings,
+  office: Briefcase,
+  sales: Handshake,
+  service: AirplaneTilt,
   care: HandHeart,
+  creative: PenNib,
 };
 
 export type DocMode = "url" | "file" | "text";

@@ -2,7 +2,7 @@ import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { env } from "../env";
 import { ReviewSchema, SessionSchema, type Review, type Session } from "../types";
-import { seedReviews } from "../seed/dataset";
+import { refreshSeedFields, seedReviews } from "../seed/dataset";
 import type { Store } from "./index";
 
 const BUCKET = "recordings";
@@ -67,7 +67,7 @@ export class SupabaseStore implements Store {
     }
     return rows.flatMap((row) => {
       const p = ReviewSchema.safeParse(row.data);
-      return p.success ? [p.data] : [];
+      return p.success ? [refreshSeedFields(p.data)] : [];
     });
   }
 

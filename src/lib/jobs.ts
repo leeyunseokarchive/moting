@@ -14,22 +14,6 @@ export const JOB_CATEGORIES: readonly {
   competencies: string[];
 }[] = [
   {
-    id: "office",
-    label: "경영·사무·금융",
-    type: "기획·관리형",
-    examples: ["회계·재무", "은행원"],
-    ncs: ["사업관리", "경영·회계·사무", "금융·보험", "법률·행정"],
-    competencies: ["논리적 사고", "데이터 기반 의사결정", "리스크 관리", "규정·윤리 준수"],
-  },
-  {
-    id: "sales",
-    label: "영업·마케팅·서비스",
-    type: "대인·고객접점형",
-    examples: ["마케팅", "객실승무원"],
-    ncs: ["영업판매", "이용·숙박·여행·오락·스포츠", "음식서비스"],
-    competencies: ["설득·협상력", "스트레스 내성", "공감 능력", "목표 달성 의지"],
-  },
-  {
     id: "it",
     label: "IT·소프트웨어·데이터",
     type: "디지털·논리구현형",
@@ -54,20 +38,60 @@ export const JOB_CATEGORIES: readonly {
     competencies: ["성실성", "매뉴얼 준수", "돌발·안전 이슈 대처", "현장 팀워크"],
   },
   {
-    id: "creative",
-    label: "크리에이티브·미디어",
-    type: "창의·기획형",
-    examples: ["디자이너", "영상 PD"],
-    ncs: ["문화·예술·디자인·방송", "콘텐츠 마케팅"],
-    competencies: ["창의적 문제해결", "트렌드 감각", "주관적 피드백 조율", "마감 관리"],
+    id: "finance",
+    label: "금융·은행",
+    type: "신뢰·규정준수형",
+    examples: ["은행원", "금융공기업"],
+    ncs: ["금융·보험"],
+    competencies: ["숫자·규정 정확성", "고객 신뢰 형성", "리스크 감수성", "세일즈·상담 역량"],
+  },
+  {
+    id: "public",
+    label: "공공기관·공무원",
+    type: "공익·규정형",
+    examples: ["공공기관 사무행정", "9급 공무원"],
+    ncs: ["법률·행정", "경영·회계·사무", "경찰·소방 대민"],
+    competencies: ["공직 윤리·청렴", "민원·갈등 대응", "규정 이해와 적용", "조직 적합성"],
+  },
+  {
+    id: "office",
+    label: "경영지원·사무",
+    type: "기획·관리형",
+    examples: ["인사·총무", "회계·재무"],
+    ncs: ["사업관리", "경영·회계·사무"],
+    competencies: ["논리적 사고", "데이터 기반 의사결정", "이해관계 조정", "규정·윤리 준수"],
+  },
+  {
+    id: "sales",
+    label: "영업·마케팅",
+    type: "대인·고객접점형",
+    examples: ["영업관리", "마케팅"],
+    ncs: ["영업판매"],
+    competencies: ["설득·협상력", "목표 달성 의지", "시장·고객 이해", "스트레스 내성"],
+  },
+  {
+    id: "service",
+    label: "서비스·항공",
+    type: "고객응대·태도형",
+    examples: ["객실승무원", "호텔·공항 서비스"],
+    ncs: ["이용·숙박·여행·오락·스포츠", "음식서비스"],
+    competencies: ["공감 능력", "표정·자세·발성", "돌발 상황 대처", "팀워크·협조"],
   },
   {
     id: "care",
     label: "보건·복지·교육",
     type: "휴먼케어·공공형",
     examples: ["간호사", "교사"],
-    ncs: ["보건·의료", "사회복지·종교", "교육", "경찰·소방 대민"],
+    ncs: ["보건·의료", "사회복지·종교", "교육"],
     competencies: ["높은 윤리의식", "감정노동 내성(정서적 안정)", "위기 침착성", "사명감"],
+  },
+  {
+    id: "creative",
+    label: "크리에이티브·미디어",
+    type: "창의·기획형",
+    examples: ["디자이너", "영상 PD"],
+    ncs: ["문화·예술·디자인·방송", "콘텐츠 마케팅"],
+    competencies: ["창의적 문제해결", "트렌드 감각", "주관적 피드백 조율", "마감 관리"],
   },
 ];
 
@@ -93,11 +117,15 @@ export const IT_RE = new RegExp(`${IT_STRONG}|${IT_WEAK}|${word("data")}`, "i");
 
 const RULES: [JobCategoryId, RegExp][] = [
   ["it", new RegExp(IT_STRONG, "i")],
-  ["care", /간호|의료|보건|복지|교사|교육|강사|소방|경찰|치료|약사|의사/],
+  ["care", /간호|의료|보건|복지|교사|교육|강사|치료|약사|의사/],
   ["creative", /디자|영상|편집|콘텐츠|방송|작가|웹툰|예술|그래픽|카메라|기자|(?<![a-z])(?:pd|ux|ui)(?![a-z])/i],
+  ["finance", /금융|은행|행원|텔러|여신|수신|증권|보험|자산운용|신용보증|예금|투자|회계법인/],
+  // 공공기관·공무원: 기관 이름이 직무명에 붙어 오는 경우("한국전력공사 사무")와 직렬 표기를 같이 본다
+  ["public", /공무원|공기업|공공기관|공단|진흥원|공사\s*(?:사무|행정|일반직)|행정직|\d급\s*(?:일반)?행정|경찰|소방|지방직|국가직/],
+  ["service", /승무|객실|캐빈|지상직|공항\s*서비스|호텔|여행|항공/],
   // 사업개발은 사업관리 계열(office)로 둔다
-  ["office", /사무|행정|경영|회계|재무|금융|보험|행원|은행|텔러|인사|총무|구매|자재|전략|기획|법무|감사|세무|증권|자금|사업|공무원/],
-  ["sales", /영업|마케팅|마케터|판매|서비스|고객|브랜드|광고|홍보|호텔|여행|외식|승무|객실|(?<![a-z])(?:md|cs|bm)(?![a-z])/i],
+  ["office", /사무|행정|경영|회계|재무|인사|총무|구매|자재|전략|기획|법무|감사|세무|자금|사업/],
+  ["sales", /영업|마케팅|마케터|판매|서비스|고객|브랜드|광고|홍보|외식|(?<![a-z])(?:md|cs|bm)(?![a-z])/i],
   // 생산 설비 엔지니어는 production, 품질 엔지니어는 rnd(품질·안전 의식)로 둔다
   ["production", /생산|제조|물류|운전|운송|경비|청소|현장|가공|환경|안전|농림|조립|설비/],
   ["rnd", /연구|r&d|신약|기계|설계|재료|화학|바이오|전기|전자|반도체|건설|토목|건축|공정|품질/i],
@@ -117,20 +145,22 @@ export function categoryOfFamily(family: string | undefined, text: string): JobC
     case "sw_dev":
       return "it";
     case "finance":
-    case "hr_admin":
+      return "finance";
     case "public_admin":
+    case "civil_service":
+      return "public";
+    case "hr_admin":
       return "office";
     case "sales_marketing":
-    case "service_crew":
       return "sales";
+    case "service_crew":
+      return "service";
     case "hw_eng":
       return "rnd";
     case "mfg_eng":
       return classifyJob(text) === "production" ? "production" : "rnd";
     case "nursing":
       return "care";
-    case "civil_service":
-      return classifyJob(text) === "care" ? "care" : "office";
     default:
       return null;
   }
